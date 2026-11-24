@@ -1,0 +1,167 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { resolveCli, cliArgs, parseCliOutput, parseResult } from '../lib/agents.js'
+import { openStore } from '../lib/store.js'
+import { createRunner } from '../lib/runner.js'
+
+const wait = (ms = 40) => new Promise(r => setTimeout(r, ms))
+
+test('resolveCli runs the npm shim target directly (native exe or node + js), never through a shell', () => {
+  const claudeShim = '"%dp0%\\node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe"   %*'
+  const codexShim = 'IF EXIST "%dp0%\\node.exe" (\n) "%_prog%"  "%dp0%\\node_modules\\@openai\\codex\\bin\\codex.js" %*'
+  const files = { 'C:\\npm\\claude.cmd': claudeShim, 'C:\\npm\\codex.cmd': codexShim }
+  const opts = { platform: 'win32', env: { PATH: 'C:\\nope;C:\\npm' }, exists: f => f in files, read: f => files[f] }
+  assert.deepEqual(resolveCli('claude-code', opts), { cmd: 'C:\\npm\\node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe', args: [] })
+  assert.deepEqual(resolveCli('codex', opts), { cmd: 'node', args: ['C:\\npm\\node_modules\\@openai\\codex\\bin\\codex.js'] })
+  assert.deepEqual(resolveCli('codex', { platform: 'linux' }), { cmd: 'codex', args: [] })
+  assert.throws(() => resolveCli('claude-code', { ...opts, env: { PATH: 'C:\\nope' } }), /not found on PATH/)
+})
+
+test('cliArgs follow the role: write roles may edit, read-only roles plan / sandbox read-only; resume reuses the session', () => {
+  assert.deepEqual(cliArgs('claude-code', { cwd: 'C:\\tw\\T-1', write: true, model: 'opus' }),
+    ['-p', '--output-format', 'json', '--permission-mode', 'acceptEdits', '--model', 'opus', '--add-dir', 'C:\\tw\\T-1'])
+  assert.ok(cliArgs('claude-code', { write: false, resume: 'abc' }).join(' ').includes('--permission-mode plan --resume abc'))
+  assert.deepEqual(cliArgs('codex', { cwd: 'D:\\p', write: false, lastMessageFile: 'o.txt' }),
+    ['exec', '--json', '--skip-git-repo-check', '-o', 'o.txt', '-s', 'read-only', '-C', 'D:\\p', '-'])
+  assert.deepEqual(cliArgs('codex', { resume: 't-1' }).slice(-3), ['resume', 't-1', '-'])
+})
+
+test('parseCliOutput reads Claude Code JSON and Codex JSONL', () => {
+  const c = parseCliOutput('claude-code', JSON.stringify({ type: 'result', result: 'hi', session_id: 's-1', total_cost_usd: 0.12 }))
+  assert.deepEqual(c, { text: 'hi', sessionId: 's-1', costUsd: 0.12, isError: false })
+  const jsonl = [JSON.stringify({ type: 'thread.started', thread_id: 'th-9' }), JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: 'done it' } })].join('\n')
+  assert.deepEqual(parseCliOutput('codex', jsonl), { text: 'done it', sessionId: 'th-9', costUsd: 0, isError: false })
+  assert.equal(parseCliOutput('codex', jsonl, 'from -o file').text, 'from -o file')
+})
+
+test('parseResult takes the last valid result block', () => {
+  const text = 'blah\n```json\n{"result":"nope"}\n```\nmore\n```json\n{"result":"done","note":"slot held","checked":[0,"1"],"report":"r"}\n```'
+  assert.deepEqual(parseResult(text), { result: 'done', note: 'slot held', report: 'r', evidence: '', checked: [0, 1], question: '', options: [] })
+  assert.equal(parseResult('no block here'), null)
+  assert.equal(parseResult('{"result":"passed","note":"ok"}').result, 'passed')
+})
+
+function office(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'tr-agents-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const store = openStore(join(dir, 'o.jsonl'))
+  for (const name of ['Coder', 'Tester', 'Advisor']) store.append('role.saved', { name, description: `${name} job.`, permission: name === 'Coder' ? 'workspace-write' : 'read-only' }, 'system')
+  return store
+}
+const profiles = [{ kind: 'agent', name: 'claude', agent: 'claude-code', model: 'opus' }]
+const reply = (block, session = 'sess-1') => ({ code: 0, stderr: '', lastMessage: '', stdout: JSON.stringify({ result: `work\n\`\`\`json\n${JSON.stringify(block)}\n\`\`\``, session_id: session }) })
+
+test('a Claude Code staff member is claimed for, runs in the task folder, and its result is applied', async (t) => {
+  const store = office(t)
+  const runs = []
+  const runAgent = async (agent, o) => { runs.push({ agent, cwd: o.cwd, input: o.input, args: o.args('') }); return reply({ result: 'done', note: 'slot held', report: 'Changed session.ts', checked: [0] }) }
+  const runner = createRunner({ store, controller: {}, debounceMs: 0, getProfiles: () => profiles, prepareTask: async () => 'C:\\tw\\T-1', runAgent })
+  t.after(() => runner.dispose())
+  store.append('staff.hired', { id: 'S-1', name: 'Claude', role: 'Coder', model: 'agent/claude' }, 'user')
+  store.append('task.created', { id: 'T-1', title: 'Net retries', role: 'Coder', requirements: [{ text: 'no drops' }, { text: 'tests' }] }, 'user')
+  await wait()
+  assert.equal(runs.length, 1)
+  assert.equal(runs[0].cwd, 'C:\\tw\\T-1')
+  assert.ok(runs[0].args.includes('acceptEdits'), 'Coder role may edit')
+  assert.match(runs[0].input, /TASK T-1: Net retries/)
+  assert.match(runs[0].input, /fenced JSON block/)
+  assert.doesNotMatch(runs[0].input, /terrarium_read_long/, 'the brief leaves out its tool section for CLI agents')
+  const t1 = store.state.tasks['T-1']
+  assert.equal(t1.requirements[0].done, true)
+  assert.equal(t1.stage, 1, 'handed on to the Tester stage')
+  assert.equal(t1.summary, 'slot held')
+  assert.equal(store.state.staff['S-1'].cliSessions['T-1'], 'sess-1')
+  assert.equal(store.state.staff['S-1'].status, 'idle')
+})
+
+test('a missing result block is re-asked once in the same session; needs_user becomes an inbox question', async (t) => {
+  const store = office(t)
+  const runs = []
+  const answers = [
+    { code: 0, stderr: '', lastMessage: '', stdout: JSON.stringify({ result: 'I did stuff', session_id: 'sess-2' }) },
+    reply({ result: 'needs_user', question: 'Buy the asset pack?', options: ['Buy', 'Model them'] }, 'sess-2'),
+  ]
+  const runAgent = async (agent, o) => { runs.push(o.args('')); return answers.shift() }
+  const runner = createRunner({ store, controller: {}, debounceMs: 0, getProfiles: () => profiles, runAgent })
+  t.after(() => runner.dispose())
+  store.append('staff.hired', { id: 'S-1', name: 'Claude', role: 'Coder', model: 'agent/claude' }, 'user')
+  store.append('task.created', { id: 'T-1', title: 'x', role: 'Coder' }, 'user')
+  await wait()
+  assert.equal(runs.length, 2)
+  assert.ok(runs[1].join(' ').includes('--resume sess-2'), 're-ask resumes the same session')
+  assert.equal(store.state.tasks['T-1'].status, 'needs_user')
+  const q = Object.values(store.state.inbox)[0]
+  assert.equal(q.text, 'Buy the asset pack?')
+  assert.deepEqual(q.options, ['Buy', 'Model them'])
+})
+
+test('a run that fails puts the task back and the error on the card, without retrying in a loop', async (t) => {
+  const store = office(t)
+  let runs = 0
+  const runAgent = async () => { runs++; return { code: 1, stdout: '', stderr: 'not logged in', lastMessage: '' } }
+  const runner = createRunner({ store, controller: {}, debounceMs: 0, getProfiles: () => profiles, runAgent })
+  t.after(() => runner.dispose())
+  store.append('staff.hired', { id: 'S-1', name: 'Claude', role: 'Coder', model: 'agent/claude' }, 'user')
+  store.append('task.created', { id: 'T-1', title: 'x', role: 'Coder' }, 'user')
+  await wait(80)
+  assert.equal(runs, 1)
+  assert.match(store.state.staff['S-1'].runError, /not logged in/)
+  assert.equal(store.state.tasks['T-1'].status, 'ready')
+  assert.equal(store.state.tasks['T-1'].assignee, null)
+  store.append('staff.updated', { id: 'S-1', runError: '' }, 'user') // the user's Retry
+  await wait(80)
+  assert.equal(runs, 2)
+})
+
+test('a send-back resumes the builder\'s own CLI session for that task', async (t) => {
+  const store = office(t)
+  const resumes = []
+  let n = 0
+  const runAgent = async (agent, o) => {
+    const args = o.args('')
+    const i = args.indexOf('--resume'); resumes.push(i >= 0 ? args[i + 1] : '')
+    return reply(n++ === 0 ? { result: 'done', note: 'first try' } : { result: 'done', note: 'fixed' }, 'sess-T1')
+  }
+  const runner = createRunner({ store, controller: {}, debounceMs: 0, getProfiles: () => profiles, runAgent })
+  t.after(() => runner.dispose())
+  store.append('staff.hired', { id: 'S-1', name: 'Claude', role: 'Coder', model: 'agent/claude' }, 'user')
+  store.append('task.created', { id: 'T-1', title: 'x', role: 'Coder' }, 'user')
+  await wait()
+  store.append('task.handed_off', { id: 'T-1', from: 'Tester', result: 'failed', note: 'dupes on rejoin' }, 'user')
+  await wait()
+  assert.deepEqual(resumes, ['', 'sess-T1'])
+  assert.equal(store.state.tasks['T-1'].summary, 'fixed')
+})
+
+test('hook script: denies with exit 2 and the reason on stderr; allows with exit 0; no URL means no-op', async (t) => {
+  const { createServer } = await import('node:http')
+  const { spawnSync } = await import('node:child_process')
+  const { HOOK_SCRIPT, hookSettings } = await import('../lib/agents.js')
+  const srv = createServer((req, res) => {
+    let b = ''; req.on('data', (c) => { b += c }); req.on('end', () => {
+      const ev = JSON.parse(b)
+      res.setHeader('content-type', 'application/json')
+      res.end(JSON.stringify(ev.tool_input?.file_path === 'bad.ts' ? { decision: 'deny', reason: 'bad.ts is outside T-1' } : { decision: 'allow' }))
+    })
+  })
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r))
+  t.after(() => srv.close())
+  const url = `http://127.0.0.1:${srv.address().port}/hook/x`
+  const run = (file, env) => new Promise((resolve) => {
+    import('node:child_process').then(({ spawn }) => {
+      const c = spawn(process.execPath, [HOOK_SCRIPT], { env: { ...process.env, ...env } })
+      let err = ''; c.stderr.on('data', (d) => { err += d })
+      c.on('close', (code) => resolve({ code, err }))
+      c.stdin.end(JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: file } }))
+    })
+  })
+  assert.deepEqual(await run('bad.ts', { TERRARIUM_HOOK_URL: url }), { code: 2, err: 'bad.ts is outside T-1' })
+  assert.equal((await run('ok.ts', { TERRARIUM_HOOK_URL: url })).code, 0)
+  assert.equal((await run('bad.ts', { TERRARIUM_HOOK_URL: '' })).code, 0)
+  const s = hookSettings()
+  assert.equal(s.hooks.PreToolUse[0].matcher, 'Write|Edit|MultiEdit|NotebookEdit|apply_patch')
+  assert.ok(!JSON.stringify(s).includes('127.0.0.1'), 'no URL or token in the settings file')
+})

@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terrarium UI mockups</title>
+<style>
+:root{
+  --bg:#1c1c1d; --side:#161617; --panel:#232325; --card:#2a2a2d; --line:#323236; --line2:#3c3c41;
+  --tx:#e8e8ea; --mu:#9b9ba2; --dim:#6e6e75; --ac:#5b7cfa; --ac2:#3d56c9;
+  --ok:#46a758; --warn:#e2b93b;
+  font-family:"Segoe UI",system-ui,-apple-system,sans-serif; font-size:13px; color:var(--tx);
+}
+*{box-sizing:border-box} body{margin:0;background:#101011}
+.doc{max-width:1320px;margin:0 auto;padding:32px 24px 80px}
+.doc>header h1{font-size:22px;margin:0 0 6px} .doc>header p{color:var(--mu);margin:0;max-width:900px;line-height:1.5}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 28px}
+.toc a{color:var(--tx);text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px}
+section.mock{margin:0 0 56px}
+.mh{display:flex;align-items:baseline;gap:10px;margin:0 0 10px}
+.mh .id{font-weight:700;color:var(--ac);font-size:15px} .mh h2{font-size:17px;margin:0} .mh .where{color:var(--mu);font-size:12px}
+.note{color:var(--mu);font-size:12px;line-height:1.55;margin:10px 2px 0;max-width:980px}
+.app{display:grid;grid-template-columns:210px 1fr;grid-template-rows:1fr auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:520px}
+.app.solo{grid-template-columns:1fr;min-height:0}
+.side{background:var(--side);border-right:1px solid var(--line);padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+.brand{font-weight:700;padding:4px 10px 12px}
+.nav{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:7px;color:#cfcfd4}
+.nav.sel{background:#2b2b2f;color:#fff} .nav .ic{width:16px;text-align:center;color:var(--mu)}
+.nav .badge{margin-left:auto;background:#e5484d;color:#fff;border-radius:999px;font-size:10px;padding:1px 6px}
+.main{padding:16px 20px;min-width:0}
+.obar{grid-column:1/3;display:flex;align-items:center;gap:18px;padding:7px 14px;background:#141415;border-top:1px solid var(--line);font-size:12px;color:#cfcfd4}
+.obar .pbar{flex:1;max-width:420px;display:flex;align-items:center;gap:8px}
+.track{height:6px;background:#2d2d31;border-radius:999px;overflow:hidden;flex:1}
+.fill{display:block;height:100%;background:linear-gradient(90deg,var(--ac2),var(--ac));border-radius:999px}
+.stop{margin-left:auto;background:#3a1d1f;border:1px solid #6b2a2e;color:#ff8f92;border-radius:6px;padding:3px 10px;font-weight:600}
+.row{display:flex;align-items:center;gap:8px}
+.btn{background:var(--card);border:1px solid var(--line2);color:var(--tx);border-radius:7px;padding:5px 11px;font-size:12px;white-space:nowrap}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff} .btn.ghost{background:transparent}
+.btn.ok{background:#1f3324;border-color:#2f5a38;color:#8fdc9d} .btn.no{background:#351e20;border-color:#5f2a2e;color:#ff9ea1}
+.edit{color:var(--mu);font-size:12px;border:1px solid var(--line2);border-radius:6px;padding:2px 9px}
+.input{background:#1a1a1c;border:1px solid var(--line2);border-radius:7px;padding:6px 10px;color:var(--tx)}
+.chip{display:inline-flex;align-items:center;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:600;line-height:17px}
+.P0{background:#3d1c1e;color:#ff8e91} .P1{background:#3b2717;color:#ffb27a} .P2{background:#1f2a40;color:#a5bbf0} .P3{background:#2a2a2e;color:#a9a9b0}
+.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px}
+.muted{color:var(--mu)} .dim{color:var(--dim)} .small{font-size:11px}
+.h1{font-size:18px;font-weight:650}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+.d-work{background:var(--ok)} .d-idle{background:var(--dim)} .d-wait{background:var(--warn)}
+.av{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font-size:10px;font-weight:700;color:#111;flex:none}
+.a-adv{background:#c4b5fd}.a-c1{background:#7dd3fc}.a-c2{background:#86efac}.a-b1{background:#fcd34d}.a-t1{background:#f9a8d4}.a-r1{background:#fdba74}.a-l1{background:#a5b4fc}
+.banner{background:linear-gradient(180deg,#232846,#1f2234);border:1px solid #333b66;border-radius:10px;padding:12px 16px;margin:0 0 14px}
+.banner .t{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.banner .t b{font-size:15px} .banner .pct{margin-left:auto;font-size:22px;font-weight:700;color:#c8d3ff}
+.banner .track{height:12px;background:#2a2f4d}
+.cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.col{background:#202022;border:1px solid var(--line);border-radius:9px;padding:8px;min-height:280px}
+.col h4{margin:2px 4px 8px;font-size:12px;color:#cfcfd4;font-weight:600} .col h4 span{color:var(--dim);font-weight:500}
+.card{background:var(--card);border:1px solid var(--line2);border-radius:8px;padding:8px 9px;margin-bottom:8px}
+.card .ttl{font-weight:600;line-height:1.35;margin:5px 0 6px}
+.card .meta{display:flex;align-items:center;gap:6px;color:var(--mu);font-size:11px}
+.card .meta .r{margin-left:auto}
+.card.blk{border-color:#5d4a1e} .card.done{opacity:.7}
+.scrim{background:rgba(10,10,12,.55);border-radius:10px;padding:26px;display:grid;place-items:center}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:12px;width:520px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal .hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex}
+.modal .hd b{font-size:15px} .modal .hd .x{margin-left:auto;color:var(--mu)}
+.modal .bd{padding:14px 18px;display:flex;flex-direction:column;gap:12px}
+.modal .ft{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.fld label{display:block;color:var(--mu);font-size:11px;margin-bottom:4px}
+.seg3{display:flex;border:1px solid var(--line2);border-radius:7px;overflow:hidden}
+.seg3 span{flex:1;text-align:center;padding:5px 0;border-right:1px solid var(--line2);color:var(--mu)}
+.seg3 span:last-child{border-right:0} .seg3 span.on{background:#2f3550;color:#fff}
+.chk{display:flex;align-items:center;gap:8px;padding:4px 0}
+.box{width:14px;height:14px;border:1.5px solid var(--line2);border-radius:4px;flex:none;display:grid;place-items:center;font-size:10px}
+.box.on{background:var(--ok);border-color:var(--ok);color:#0b1a0e}
+.more{color:var(--mu);font-size:12px}
+.split{display:grid;grid-template-columns:1fr 340px;min-height:460px}
+.pane{background:#1f1f21;border-left:1px solid var(--line)}
+.pane .body{padding:14px}
+.sect{margin:0 0 16px}
+.sect h5{margin:0 0 7px;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--dim);font-weight:600}
+.notes{background:#18181a;border:1px solid var(--line);border-radius:7px;padding:9px 11px;line-height:1.55;font-size:12px}
+.team{display:grid;grid-template-columns:1fr 250px}
+.canvas{position:relative;height:600px;overflow:hidden;background:radial-gradient(circle,#2a2a2e 1px,transparent 1.2px) 0 0/18px 18px,#1b1b1d;border-right:1px solid var(--line)}
+.canvas svg{position:absolute;left:0;top:0;width:900px;height:600px}
+.node{position:absolute;background:var(--card);border:1px solid var(--line2);border-radius:10px;padding:8px 11px;display:flex;align-items:center;gap:8px;min-width:150px}
+.node .nm{font-weight:650} .node .rl{color:var(--mu);font-size:11px}
+.node.adv{border-color:#6e5cc4;background:#262238} .node.lead{border-color:#4a57a8}
+.node.sel{outline:2px solid var(--ac);outline-offset:1px} .node.drag{opacity:.55;border-style:dashed}
+.grp{position:absolute;border:1px dashed #44444b;border-radius:14px}
+.tools{position:absolute;top:12px;left:14px;display:flex;gap:6px}
+.insp{padding:14px}
+.kv{display:grid;grid-template-columns:80px 1fr;gap:7px 10px;font-size:12px}
+.kv div:nth-child(odd){color:var(--mu)}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;display:flex;align-items:center;gap:14px}
+.item .q{font-size:13.5px;line-height:1.45;flex:1}
+.item .q .dim{display:block;font-size:11px;margin-top:2px}
+.kind{font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;border-radius:5px;padding:2px 7px;flex:none}
+.k-sign{background:#232a45;color:#a8b9ff} .k-q{background:#3b3216;color:#f3d26a} .k-bud{background:#3d1c1e;color:#ff8e91}
+.convhd{display:flex;align-items:center;gap:4px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.vt{padding:5px 12px;border-radius:7px;color:var(--mu)} .vt.on{background:#2c2c31;color:#fff}
+.desk{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;padding:16px}
+.boxp{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.mgrid{display:grid;grid-template-columns:280px 1fr;gap:20px}
+.mlist .mi{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;border:1px solid transparent}
+.mlist .mi.on{background:#25252a;border-color:var(--line2)}
+.mlist h5{margin:12px 4px 6px;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--dim)}
+.setrow{display:flex;gap:12px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:#1f1f22}
+.setrow b{font-weight:600;flex:1}
+.tgl{width:30px;height:17px;border-radius:999px;background:#3a3a40;position:relative;flex:none}
+.tgl::after{content:"";position:absolute;width:13px;height:13px;border-radius:50%;background:#bbb;top:2px;left:2px}
+.tgl.on{background:var(--ac)} .tgl.on::after{left:15px;background:#fff}
+.cmd{background:#121214;border:1px solid var(--line);border-radius:8px;padding:8px 11px;line-height:1.6;color:#cfd6ff;word-break:break-all}
+.cmd .v{background:#2b3360;border-radius:4px;padding:0 4px;color:#fff}
+.pop{background:var(--panel);border:1px solid var(--line2);border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.45);padding:14px 16px;width:400px}
+.pieces{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pc{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px}
+.pc h3{margin:0 0 10px;font-size:13px;color:var(--mu);font-weight:600}
+.menu{background:#262629;border:1px solid var(--line2);border-radius:9px;padding:5px;width:210px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.menu div{padding:6px 10px;border-radius:6px} .menu div.h{background:#33333a}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+</style>
+</head>
+<body>
+<div class="doc">
+<header>
+  <h1>Terrarium UI mockups</h1>
+  <p>Every Terrarium screen and piece, letters A–J for approve or reject. Rule throughout: one line per thing; details sit behind <b>Edit</b> or <b>More</b>.</p>
+</header>
+<nav class="toc">
+  <a href="#A">A · Board</a><a href="#B">B · New task</a><a href="#C">C · Task detail</a><a href="#D">D · Team</a><a href="#E">E · Inbox</a><a href="#F">F · Desk tab</a><a href="#G">G · Models</a><a href="#H">H · Edit setting</a><a href="#I">I · Office bar</a><a href="#J">J · Small pieces</a>
+</nav>
+
+<!-- A -->
+<section class="mock" id="A">
+  <div class="mh"><span class="id">A</span><h2>Board</h2><span class="where">Left-sidebar page</span></div>
+  <div class="app">
+    <aside class="side">
+      <div class="brand">Terrarium</div>
+      <div class="nav sel"><span class="ic">▦</span>Board</div>
+      <div class="nav"><span class="ic">⌬</span>Team</div>
+      <div class="nav"><span class="ic">✉</span>Inbox<span class="badge">3</span></div>
+      <div class="nav"><span class="ic">◈</span>Models</div>
+    </aside>
+    <main class="main">
+      <div class="banner"><div class="t"><b>Lobby v1</b><span class="pct">64%</span></div><div class="track"><span class="fill" style="width:64%"></span></div></div>
+      <div class="row" style="margin-bottom:12px"><span class="btn pri">＋ New task</span><span class="btn ghost" style="margin-left:auto">View ▾</span></div>
+      <div class="cols">
+        <div class="col"><h4>Ready <span>3</span></h4>
+          <div class="card"><span class="chip P1">P1</span><div class="ttl">Shop buy button does nothing</div><div class="meta">Coder<span class="r">0/2</span></div></div>
+          <div class="card"><span class="chip P2">P2</span><div class="ttl">Profile save migration</div><div class="meta">Coder<span class="r">0/3</span></div></div>
+          <div class="card"><span class="chip P3">P3</span><div class="ttl">Compare leaderboard libs</div><div class="meta">Researcher<span class="r">0/1</span></div></div>
+        </div>
+        <div class="col"><h4>In progress <span>3</span></h4>
+          <div class="card"><span class="chip P0">P0</span><div class="ttl">Net retries drop players</div><div class="meta"><span class="av a-c1">C1</span><span class="dot d-work"></span><span class="r">2/4</span></div></div>
+          <div class="card"><span class="chip P1">P1</span><div class="ttl">Lobby door animations</div><div class="meta"><span class="av a-b1">B1</span><span class="dot d-work"></span><span class="r">1/3</span></div></div>
+          <div class="card"><span class="chip P2">P2</span><div class="ttl">Daily reward UI</div><div class="meta"><span class="av a-c2">C2</span><span class="dot d-work"></span><span class="r">3/5</span></div></div>
+        </div>
+        <div class="col"><h4>Testing <span>1</span></h4>
+          <div class="card"><span class="chip P1">P1</span><div class="ttl">Spawn points on lobby map</div><div class="meta"><span class="av a-t1">T1</span><span class="dot d-work"></span><span class="r">2/3</span></div></div>
+        </div>
+        <div class="col"><h4>Review <span>1</span></h4>
+          <div class="card"><span class="chip P2">P2</span><div class="ttl">Volume sliders</div><div class="meta"><span class="av a-adv">A</span><span class="r">3/3</span></div></div>
+          <h4 style="margin-top:14px">Blocked <span>1</span></h4>
+          <div class="card blk"><span class="chip P1">P1</span><div class="ttl">Forest asset pack</div><div class="meta"><span class="av a-b1">B1</span><span class="r" style="color:#f3d26a">needs you</span></div></div>
+        </div>
+        <div class="col"><h4>Done <span>9</span></h4>
+          <div class="card done"><span class="chip P1">P1</span><div class="ttl">Lobby map blockout</div><div class="meta"><span class="r">4/4</span></div></div>
+          <div class="card done"><span class="chip P2">P2</span><div class="ttl">Input remapping</div><div class="meta"><span class="r">3/3</span></div></div>
+        </div>
+      </div>
+    </main>
+    <div class="obar"><span class="row"><span class="dot d-work"></span>5 working</span><span class="pbar"><span class="track"><span class="fill" style="width:64%"></span></span><b>64%</b></span><span class="stop">■ STOP</span></div>
+  </div>
+  <p class="note">Card = priority, title, who, requirements ticked. Green dot = working now. Proposed tasks live in the Inbox, not a column. View ▾ holds group-by, filters and Solar view.</p>
+</section>
+
+<!-- B -->
+<section class="mock" id="B">
+  <div class="mh"><span class="id">B</span><h2>New task</h2><span class="where">From "＋ New task"</span></div>
+  <div class="scrim"><div class="modal">
+    <div class="hd"><b>New task</b><span class="x">✕</span></div>
+    <div class="bd">
+      <div class="fld"><label>Title</label><div class="input">Shop buy button does nothing</div></div>
+      <div class="fld"><label>Done when</label>
+        <div class="chk"><span class="box"></span>Buying with enough coins adds the item</div>
+        <div class="chk"><span class="box"></span>Not enough coins shows the toast, no charge</div>
+        <div class="chk dim"><span class="box"></span>Add…</div></div>
+      <div class="row" style="gap:12px">
+        <div class="fld" style="flex:1"><label>Priority</label><div class="seg3"><span>P0</span><span class="on">P1</span><span>P2</span><span>P3</span></div></div>
+        <div class="fld" style="flex:1"><label>Role</label><div class="input">Coder ▾</div></div>
+      </div>
+      <div class="more">More options ▸ <span class="dim">assignee, depends on, files, budget, route, attachments</span></div>
+    </div>
+    <div class="ft"><span class="btn">Cancel</span><span class="btn pri">Create</span></div>
+  </div></div>
+  <p class="note">Four fields up front; everything else defaults and hides under More options.</p>
+</section>
+
+<!-- C -->
+<section class="mock" id="C">
+  <div class="mh"><span class="id">C</span><h2>Task detail</h2><span class="where">Right-sidebar tab, opened from a card</span></div>
+  <div class="app solo"><div class="split">
+    <main class="main" style="opacity:.35"><div class="h1">Board</div></main>
+    <div class="pane"><div class="body">
+      <div class="row" style="margin-bottom:6px"><span class="chip P0">P0</span><span class="dim">T-45 · In progress</span><span class="edit" style="margin-left:auto">Edit</span></div>
+      <div style="font-size:15px;font-weight:650;margin-bottom:10px">Net retries drop players on rejoin</div>
+      <div class="row" style="margin-bottom:14px"><span class="av a-c1">C1</span>Coder 1<span class="dot d-work"></span></div>
+      <div class="sect"><h5>Done when · 2/4</h5>
+        <div class="chk"><span class="box on">✓</span>Reconnect keeps the slot</div>
+        <div class="chk"><span class="box on">✓</span>No duplicate player</div>
+        <div class="chk"><span class="box"></span>Inventory intact</div>
+        <div class="chk"><span class="box"></span>Net tests pass</div></div>
+      <div class="sect"><h5>Progress</h5><div class="notes">Left: inventory reload races the join event.</div></div>
+      <div class="more">History ▸ · Details ▸</div>
+    </div></div>
+  </div></div>
+</section>
+
+<!-- D -->
+<section class="mock" id="D">
+  <div class="mh"><span class="id">D</span><h2>Team</h2><span class="where">Left-sidebar page · structure only, drag to reorganise</span></div>
+  <div class="app solo"><div class="team">
+    <div class="canvas">
+      <div class="tools"><span class="btn pri">＋ Hire</span><span class="btn">＋ Loop</span></div>
+      <svg viewBox="0 0 900 600">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7d8fe0"/></marker>
+          <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#5a5a62"/></marker>
+          <marker id="ay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#e2b93b"/></marker>
+        </defs>
+        <path d="M460 108 V150 H245 V186" stroke="#5a5a62" stroke-width="1.6" fill="none" marker-end="url(#ag)"/>
+        <path d="M460 108 V150 H690 V186" stroke="#5a5a62" stroke-width="1.6" fill="none" marker-end="url(#ag)"/>
+        <path d="M245 236 V275 H155 V314" stroke="#5a5a62" stroke-width="1.4" fill="none" marker-end="url(#ag)"/>
+        <path d="M245 236 V275 H345 V314" stroke="#5a5a62" stroke-width="1.4" fill="none" marker-end="url(#ag)"/>
+        <path d="M690 236 V306" stroke="#5a5a62" stroke-width="1.4" fill="none" marker-end="url(#ag)"/>
+        <path d="M155 364 C 160 440, 380 470, 434 476" stroke="#7d8fe0" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+        <path d="M345 364 C 345 420, 470 410, 495 454" stroke="#7d8fe0" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+        <path d="M690 356 C 690 430, 640 470, 604 478" stroke="#7d8fe0" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+        <path d="M604 490 C 860 480, 880 110, 552 86" stroke="#7d8fe0" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+        <path d="M470 506 C 390 580, 170 570, 120 370" stroke="#e2b93b" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#ay)"/>
+        <text x="230" y="582" fill="#e2b93b" font-size="12">max 3</text>
+      </svg>
+      <div class="node adv" style="left:375px;top:62px"><span class="av a-adv">A</span><div><div class="nm">Advisor</div><div class="rl">Manager</div></div></div>
+      <div class="node lead" style="left:155px;top:190px"><span class="av a-l1">L</span><div><div class="nm">Gameplay</div><div class="rl">Lead</div></div></div>
+      <div class="node lead" style="left:605px;top:190px"><span class="av a-l1">L</span><div><div class="nm">World</div><div class="rl">Lead</div></div></div>
+      <div class="grp" style="left:52px;top:300px;width:390px;height:80px"></div>
+      <div class="node sel" style="left:72px;top:318px"><span class="av a-c1">C1</span><div><div class="nm">Coder 1</div><div class="rl">Coder</div></div></div>
+      <div class="node" style="left:262px;top:318px"><span class="av a-c2">C2</span><div><div class="nm">Coder 2</div><div class="rl">Coder</div></div></div>
+      <div class="node" style="left:612px;top:310px"><span class="av a-b1">B1</span><div><div class="nm">Builder 1</div><div class="rl">Builder</div></div></div>
+      <div class="node" style="left:438px;top:458px"><span class="av a-t1">T1</span><div><div class="nm">Tester 1</div><div class="rl">Tester</div></div></div>
+      <div class="node drag" style="left:700px;top:520px"><span class="av a-r1">R1</span><div><div class="nm">Researcher 1</div><div class="rl">Researcher</div></div></div>
+    </div>
+    <div class="insp">
+      <div class="row" style="margin-bottom:12px"><span class="av a-c1">C1</span><b style="font-size:15px">Coder 1</b><span class="edit" style="margin-left:auto">Edit</span></div>
+      <div class="kv"><div>Role</div><div>Coder</div><div>Reports to</div><div>Gameplay</div><div>Model</div><div>deepseek-v4-pro</div></div>
+      <div class="row" style="margin-top:16px"><span class="btn">Pause</span><span class="btn no">Let go</span></div>
+    </div>
+  </div></div>
+  <p class="note">Grey = reports to, blue = hands work to, amber dashed = loop with its limit, dashed box = parallel. Drag a node onto another to move it; drag from an edge to draw an arrow.</p>
+</section>
+
+<!-- E -->
+<section class="mock" id="E">
+  <div class="mh"><span class="id">E</span><h2>Inbox</h2><span class="where">Left-sidebar page</span></div>
+  <div class="app solo"><main class="main">
+    <div class="h1" style="margin-bottom:14px">Inbox</div>
+    <div class="item"><span class="kind k-q">Question</span><div class="q">Buy the $15 forest asset pack, or model the trees (~3 h)?<span class="dim">Builder 1 · T-43</span></div><span class="btn ok">Buy</span><span class="btn">Model them</span><span class="btn ghost">Reply</span></div>
+    <div class="item"><span class="kind k-sign">Sign-off</span><div class="q">2 new tasks: ambient sound loop, lighting presets<span class="dim">Advisor</span></div><span class="btn ok">Approve</span><span class="btn">Review</span><span class="btn no">Reject</span></div>
+    <div class="item"><span class="kind k-bud">Budget</span><div class="q">T-45 Net retries at 82% of budget, 2/4 left<span class="dim">Advisor suggests +30 min</span></div><span class="btn ok">+30 min</span><span class="btn">Split</span><span class="btn no">Stop</span></div>
+    <div class="more" style="margin-top:16px">Stand-ups ▸</div>
+  </main></div>
+  <p class="note">One row per thing waiting on you, answers on the right. Stand-ups fold away below.</p>
+</section>
+
+<!-- F -->
+<section class="mock" id="F">
+  <div class="mh"><span class="id">F</span><h2>Desk tab</h2><span class="where">Next to Chat in each staff session</span></div>
+  <div class="app solo"><div>
+    <div class="convhd"><span class="av a-c1" style="margin-right:6px">C1</span><b style="margin-right:14px">Coder 1</b><span class="vt">Chat</span><span class="vt on">Desk</span></div>
+    <div class="desk">
+      <div class="boxp">
+        <div class="row" style="margin-bottom:8px"><span class="chip P0">P0</span><b style="font-size:15px">Net retries drop players</b><span class="dot d-work" style="margin-left:auto"></span></div>
+        <div class="chk"><span class="box on">✓</span>Reconnect keeps the slot</div>
+        <div class="chk"><span class="box on">✓</span>No duplicate player</div>
+        <div class="chk"><span class="box"></span>Inventory intact</div>
+        <div class="chk"><span class="box"></span>Net tests pass</div>
+        <div class="more" style="margin-top:8px">Hand-off note ▸ · Activity ▸</div>
+      </div>
+      <div class="boxp"><h5 class="dim small" style="margin:0 0 8px;font-weight:600">UP NEXT</h5>
+        <div class="row" style="margin-bottom:6px"><span class="chip P1">P1</span>Shop buy button</div>
+        <div class="row"><span class="chip P2">P2</span>Profile save migration</div></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- G -->
+<section class="mock" id="G">
+  <div class="mh"><span class="id">G</span><h2>Models</h2><span class="where">Left-sidebar page</span></div>
+  <div class="app solo"><main class="main"><div class="mgrid">
+    <div class="mlist">
+      <div class="row"><span class="h1">Models</span><span class="btn pri" style="margin-left:auto">＋ Add</span></div>
+      <h5>API</h5>
+      <div class="mi"><span class="dot d-work"></span>DeepSeek</div>
+      <div class="mi"><span class="dot d-work"></span>OpenRouter</div>
+      <div class="mi"><span class="dot d-idle"></span>Anthropic</div>
+      <h5>Local</h5>
+      <div class="mi on"><span class="dot d-work"></span>qwen-27b-q6</div>
+      <div class="mi"><span class="dot d-idle"></span>qwen-coder-30b</div>
+      <h5>Agents</h5>
+      <div class="mi"><span class="dot d-work"></span>Claude Code</div>
+      <div class="mi"><span class="dot d-work"></span>Codex</div>
+      <div class="mi"><span class="dot d-idle"></span>Grok Build</div>
+    </div>
+    <div>
+      <div class="row" style="margin-bottom:14px"><span class="h1">qwen-27b-q6</span><span class="dot d-work"></span><span class="muted">llama.cpp · 2 slots</span><span class="edit" style="margin-left:auto">Edit</span><span class="btn">Restart</span><span class="btn">Stop</span></div>
+      <div class="row" style="margin-bottom:8px"><b>Settings</b><span class="btn" style="margin-left:auto">＋ Add setting</span></div>
+      <div class="setrow"><span class="dim">⋮⋮</span><b>Speculative decoding</b><span class="edit">Edit</span><span class="tgl on"></span></div>
+      <div class="setrow"><span class="dim">⋮⋮</span><b>Flash attention</b><span class="edit">Edit</span><span class="tgl on"></span></div>
+      <div class="setrow"><span class="dim">⋮⋮</span><b>GPU layers</b><span class="edit">Edit</span><span class="tgl on"></span></div>
+      <div class="setrow" style="opacity:.55"><span class="dim">⋮⋮</span><b>Mlock</b><span class="edit">Edit</span><span class="tgl"></span></div>
+      <div class="more" style="margin-top:10px">Show command ▸</div>
+    </div>
+  </div></main></div>
+  <p class="note">Settings show name and on/off only. Flags, values and the final command are one click away (Edit, Show command). The profile's engine, file, port and context sit behind the top Edit.</p>
+</section>
+
+<!-- H -->
+<section class="mock" id="H">
+  <div class="mh"><span class="id">H</span><h2>Add / edit setting</h2><span class="where">From "＋ Add setting" or a setting's Edit</span></div>
+  <div class="row" style="gap:20px;align-items:flex-start;flex-wrap:wrap">
+    <div class="pop">
+      <b style="font-size:14px">Speculative decoding</b>
+      <div class="fld" style="margin-top:12px"><label>Flag</label><div class="input mono">--spec-type ngram-mod --draft-max X --draft-min Y</div></div>
+      <div class="row" style="margin-top:10px;gap:12px">
+        <div class="fld" style="width:130px"><label>Type</label><div class="seg3"><span>Toggle</span><span class="on">Variable</span></div></div>
+        <div class="fld" style="flex:1"><label>X</label><div class="input">48</div></div>
+        <div class="fld" style="flex:1"><label>Y</label><div class="input">4</div></div>
+      </div>
+      <div class="cmd mono" style="margin-top:12px">--spec-type ngram-mod --draft-max <span class="v">48</span> --draft-min <span class="v">4</span></div>
+      <div class="row" style="margin-top:12px"><span class="more">Delete</span><span class="btn" style="margin-left:auto">Cancel</span><span class="btn pri">Save</span></div>
+    </div>
+    <div class="pop">
+      <b style="font-size:14px">Mlock</b>
+      <div class="fld" style="margin-top:12px"><label>Flag</label><div class="input mono">--mlock</div></div>
+      <div class="fld" style="margin-top:10px;width:130px"><label>Type</label><div class="seg3"><span class="on">Toggle</span><span style="opacity:.4">Variable</span></div></div>
+      <div class="row" style="margin-top:12px"><span class="more">Delete</span><span class="btn" style="margin-left:auto">Cancel</span><span class="btn pri">Save</span></div>
+    </div>
+  </div>
+  <p class="note">Name is the title (click to rename). X/Y boxes appear only for placeholders found in the flag; with none, Variable is greyed out.</p>
+</section>
+
+<!-- I -->
+<section class="mock" id="I">
+  <div class="mh"><span class="id">I</span><h2>Office bar and progress bar</h2><span class="where">Bottom strip · top of Board</span></div>
+  <div class="pc" style="padding:0;overflow:hidden"><div class="obar" style="border-top:0"><span class="row"><span class="dot d-work"></span>5 working</span><span class="pbar"><span class="muted">Lobby v1</span><span class="track"><span class="fill" style="width:64%"></span></span><b>64%</b></span><span class="stop">■ STOP</span></div></div>
+  <div class="pc" style="margin-top:10px;padding:0;overflow:hidden"><div class="obar" style="border-top:0;background:#2a1416"><span style="color:#ff9ea1"><b>STOPPED</b></span><span class="btn ok" style="margin-left:auto">▶ Resume</span></div></div>
+  <div class="banner" style="margin-top:14px"><div class="t"><b>Lobby v1</b><span class="pct">64%</span></div><div class="track"><span class="fill" style="width:64%"></span></div></div>
+  <p class="note">Hover the bar for done / in progress / blocked counts; click it to filter the Board. Spend lives in the hover, not on the bar.</p>
+</section>
+
+<!-- J -->
+<section class="mock" id="J">
+  <div class="mh"><span class="id">J</span><h2>Small pieces</h2></div>
+  <div class="pieces">
+    <div class="pc"><h3>J1 · Session header</h3>
+      <div class="convhd" style="border:1px solid var(--line);border-radius:8px"><b>Coder 1</b><span class="vt on" style="margin-left:10px">Chat</span><span class="vt">Desk</span><span class="btn" style="margin-left:auto"><span class="dot d-work"></span> T-45</span><span class="dim">⋯</span></div>
+      <p class="note">Click T-45 to open the task. Hand off / Ask live in ⋯.</p></div>
+    <div class="pc"><h3>J2 · Right-click menu</h3>
+      <div class="menu"><div>Rename</div><div>Pin</div><hr><div class="h">Make a task from this</div><div>Assign to… ▸</div><hr><div>Archive</div></div></div>
+    <div class="pc"><h3>J3 · Needs-you toast</h3>
+      <div class="item" style="width:340px;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.4)"><span class="kind k-q">Question</span><div class="q" style="font-size:13px">Buy the forest asset pack?</div><span class="btn ok">Open</span></div></div>
+    <div class="pc"><h3>J4 · Solar view (Board → View ▾)</h3>
+      <svg viewBox="0 0 420 200" style="width:100%;height:200px">
+        <circle cx="210" cy="100" r="88" fill="none" stroke="#2f2f35"/><circle cx="210" cy="100" r="55" fill="none" stroke="#2f2f35"/>
+        <circle cx="210" cy="100" r="17" fill="#c4b5fd"/><text x="210" y="104" text-anchor="middle" font-size="10" fill="#111" font-weight="700">A</text>
+        <circle cx="265" cy="100" r="9" fill="#7dd3fc"/><circle cx="171" cy="61" r="9" fill="#86efac"/><circle cx="186" cy="152" r="9" fill="#fcd34d"/>
+        <circle cx="293" cy="64" r="9" fill="#f9a8d4"/><circle cx="124" cy="115" r="9" fill="#fdba74" opacity=".45"/>
+      </svg></div>
+  </div>
+</section>
+
+</div>
+</body>
+</html>

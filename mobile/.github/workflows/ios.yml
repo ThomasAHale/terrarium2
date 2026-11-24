@@ -1,0 +1,46 @@
+# Builds an unsigned Terrarium.ipa on a GitHub macOS runner.
+# Expects this `mobile/` folder to be the repository root (see README.md).
+# The sideloading tool (iloader / SideStore) signs it with your Apple ID when installing.
+name: Build iOS app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mock API contract test
+        run: node --test mock/contract.test.mjs
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          mkdir -p Support
+          xcodegen generate
+
+      - name: Build (unsigned, device)
+        run: |
+          xcodebuild -project Terrarium.xcodeproj -scheme Terrarium \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Terrarium.app Payload/
+          zip -qry Terrarium.ipa Payload
+          ls -l Terrarium.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Terrarium-ipa
+          path: Terrarium.ipa
+          retention-days: 30

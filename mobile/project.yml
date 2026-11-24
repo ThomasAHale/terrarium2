@@ -1,0 +1,33 @@
+# XcodeGen spec: `xcodegen generate` writes Terrarium.xcodeproj (not checked in).
+name: Terrarium
+options:
+  bundleIdPrefix: dev.terrarium
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  Terrarium:
+    type: application
+    platform: iOS
+    sources: [Terrarium]
+    scheme: {}
+    info:
+      path: Support/Info.plist
+      properties:
+        CFBundleDisplayName: Terrarium
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIUserInterfaceStyle: Dark
+        # Offices are reached over plain HTTP inside the tailnet (WireGuard already encrypts it).
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSLocalNetworkUsageDescription: Terrarium connects to your offices on your local network or tailnet.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.terrarium.mobile
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: NO

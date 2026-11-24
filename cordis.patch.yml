@@ -1,0 +1,8 @@
+- insert:
+    - id: terrarium-ui
+      name: 'terrarium'
+    - id: terrarium-host
+      name: 'terrarium/host'
+      config:
+        office: default
+        port: 47900

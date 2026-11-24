@@ -1,0 +1,32 @@
+{
+  "name": "terrarium",
+  "description": "Terrarium: a multi-agent office for DeepSeek Harness. Tasks, roles, hand-offs, priorities and an Advisor.",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "lib/index.js",
+  "bin": { "terrarium": "bin/terrarium.mjs" },
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./sdk": "./lib/sdk.js",
+    "./host": "./lib/host.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": ["lib", "bin", "python", "hooks", "cordis.patch.yml"],
+  "license": "MIT",
+  "scripts": { "test": "node --test" },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "inject": ["@deepseek-ai/dsh-client-ui-sidebar", "@deepseek-ai/dsh-client-ui-layout", "@deepseek-ai/dsh-client-ui-conversation"],
+      "platform": "web"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "4.1.0",
+    "@deepseek-ai/schemastery": "3.19.0",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-sandbox-policy": "0.2.2-rc.3"
+  }
+}
