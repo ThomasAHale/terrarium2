@@ -226,3 +226,21 @@ test("remote access: a bearer token works from any host, a wrong one is 401, and
 		assert.equal((await req("POST", "/mcp/abcdefghijklmnopqrstuvwxyz", { authorization: `Bearer ${"r".repeat(43)}` }, {})).status, 404, "remote access is /api only");
 	} finally { await remote.close(); }
 });
+
+test('PATCH /api/office layout: whiteboard positions merge in, null removes one, junk is refused', async (t) => {
+  const { mkdtempSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { openStore } = await import('../lib/store.js')
+  const { createApi } = await import('../lib/api.js')
+  const dir = mkdtempSync(join(tmpdir(), 'tr-layout-'))
+  const store = openStore(join(dir, 'o.jsonl'))
+  const api = createApi({ store, profiles: join(dir, 'm.json'), port: 0 })
+  await api.ready
+  t.after(async () => { await api.close(); rmSync(dir, { recursive: true, force: true }) })
+  const patch = (body) => fetch(`http://127.0.0.1:${api.port}/api/office`, { method: 'PATCH', headers: { 'x-terrarium': '1', 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  assert.equal((await patch({ layout: { 'S-1': { x: 10.4, y: 20 }, 'S-2': { x: 300, y: 40 } } })).status, 200)
+  assert.equal((await patch({ layout: { 'S-2': null, 'S-3': { x: -5, y: 7 } } })).status, 200)
+  assert.deepEqual(store.state.office.layout, { 'S-1': { x: 10, y: 20 }, 'S-3': { x: -5, y: 7 } })
+  assert.equal((await patch({ layout: { 'S-1': { x: 'a', y: 1 } } })).status, 400)
+})
