@@ -15,7 +15,8 @@ test('resolveCli runs the npm shim target directly (native exe or node + js), ne
   const files = { 'C:\\npm\\claude.cmd': claudeShim, 'C:\\npm\\codex.cmd': codexShim }
   const opts = { platform: 'win32', env: { PATH: 'C:\\nope;C:\\npm' }, exists: f => f in files, read: f => files[f] }
   assert.deepEqual(resolveCli('claude-code', opts), { cmd: 'C:\\npm\\node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe', args: [] })
-  assert.deepEqual(resolveCli('codex', opts), { cmd: 'node', args: ['C:\\npm\\node_modules\\@openai\\codex\\bin\\codex.js'] })
+  // with no Codex app installed, the npm one on PATH is used (the picker gets it as fromPath)
+  assert.deepEqual(resolveCli('codex', { ...opts, codex: ({ fromPath }) => fromPath }), { cmd: 'node', args: ['C:\\npm\\node_modules\\@openai\\codex\\bin\\codex.js'] })
   assert.deepEqual(resolveCli('codex', { platform: 'linux' }), { cmd: 'codex', args: [] })
   assert.throws(() => resolveCli('claude-code', { ...opts, env: { PATH: 'C:\\nope' } }), /not found on PATH/)
 })
@@ -33,7 +34,7 @@ test('parseCliOutput reads Claude Code JSON and Codex JSONL', () => {
   const c = parseCliOutput('claude-code', JSON.stringify({ type: 'result', result: 'hi', session_id: 's-1', total_cost_usd: 0.12 }))
   assert.deepEqual(c, { text: 'hi', sessionId: 's-1', costUsd: 0.12, isError: false })
   const jsonl = [JSON.stringify({ type: 'thread.started', thread_id: 'th-9' }), JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: 'done it' } })].join('\n')
-  assert.deepEqual(parseCliOutput('codex', jsonl), { text: 'done it', sessionId: 'th-9', costUsd: 0, isError: false })
+  assert.deepEqual(parseCliOutput('codex', jsonl), { text: 'done it', sessionId: 'th-9', costUsd: 0, tokens: 0, error: '', isError: false })
   assert.equal(parseCliOutput('codex', jsonl, 'from -o file').text, 'from -o file')
 })
 
@@ -164,4 +165,20 @@ test('hook script: denies with exit 2 and the reason on stderr; allows with exit
   const s = hookSettings()
   assert.equal(s.hooks.PreToolUse[0].matcher, 'Write|Edit|MultiEdit|NotebookEdit|apply_patch')
   assert.ok(!JSON.stringify(s).includes('127.0.0.1'), 'no URL or token in the settings file')
+})
+
+test('Codex: its real error and token use are read from the JSONL; the newest installed Codex is used', async () => {
+  const { resolveCodex } = await import('../lib/agents.js')
+  const fail = [JSON.stringify({ type: 'thread.started', thread_id: 't' }),
+    JSON.stringify({ type: 'turn.failed', error: { message: JSON.stringify({ error: { message: "The 'gpt-6.2-sol' model is not supported" } }) } })].join('\n')
+  assert.equal(parseCliOutput('codex', fail).error, "The 'gpt-6.2-sol' model is not supported")
+  const ok = [JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 100, output_tokens: 20 } })].join('\n')
+  assert.equal(parseCliOutput('codex', ok).tokens, 120)
+  const pick = resolveCodex({
+    env: { LOCALAPPDATA: 'C:\L' }, exists: () => true, list: () => ['b1', 'b2'],
+    version: (cmd) => (cmd === 'node' ? 'codex-cli 0.157.1' : cmd.includes('b2') ? 'codex-cli 0.167.0-alpha.3' : 'codex-cli 0.150.0'),
+    fromPath: { cmd: 'node', args: ['npm.js'] },
+  })
+  assert.ok(pick.cmd.endsWith(join('b2', 'codex.exe')), pick.cmd)
+  assert.ok(cliArgs('codex', { resume: 'th-1', full: true }).join(' ').includes('sandbox_mode="danger-full-access" resume th-1'))
 })
