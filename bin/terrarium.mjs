@@ -48,7 +48,8 @@ export async function main(argv, env = process.env, out = (s) => console.log(s))
 	const [cmd, ...rest] = pos;
 	if (!cmd || opt.help || cmd === 'help') { out(HELP); return 0; }
 	const base = String(opt.url ?? env.TERRARIUM_URL ?? 'http://127.0.0.1:47900').replace(/\/+$/, '');
-	const token = opt.token ?? env.TERRARIUM_TOKEN ?? (localToken(env) || undefined);
+	// the local token is sent only to this machine; a remote office needs --token
+	const token = opt.token ?? env.TERRARIUM_TOKEN ?? ((/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/i.test(base) && localToken(env)) || undefined);
 	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 	const pollMs = Number(env.TERRARIUM_POLL_MS) || 2000;
 

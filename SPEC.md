@@ -477,7 +477,7 @@ On 2026-11-23, a test client plugin registered a left-sidebar page (`sidebar.pan
 ## 9. Safety
 
 - Default `workspace-write` inside each task's worktree; Tester/Researcher/Reviewer read-only.
-- dsh warns its sandbox is not isolation and Windows enforcement is partial. Recommend a VM/container for unattended runs; `danger-full-access` only as an explicit per-office opt-in.
+- dsh warns its sandbox is not isolation and Windows enforcement is partial. Recommend a VM/container for unattended runs. Staff run with full access (`danger-full-access`, no approval prompts) by default, so unattended work never waits on approvals; Office settings turns it off, and then each role's own mode applies.
 - `needs user` is mandatory for spending money, publishing, credentials and accounts.
 - Outside agents' permission modes (dsh defaults: Codex `never`, Claude Code `dontAsk`) are set per role and shown on their staff card.
 - The Terrarium API binds to localhost with a token; boss tools need a separate token from staff tools.

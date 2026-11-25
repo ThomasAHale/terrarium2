@@ -47,7 +47,7 @@ test('GitHub webhook: a signed "issue opened" becomes a task (signed-off when th
 
 test('SDK: the spec\'s methods drive the office over HTTP', async (t) => {
   const { store, api } = await office(t)
-  const sdk = connect({ url: `http://127.0.0.1:${api.port}` })
+  const sdk = connect({ url: `http://127.0.0.1:${api.port}`, token: "" })
   const task = await sdk.task.create({ title: 'From code', priority: 1 })
   assert.equal(task.priority, 1)
   assert.equal((await sdk.task.update(task.id, { priority: 0 })).priority, 0)
@@ -63,7 +63,7 @@ test('ACP bridge: a prompt reaches the Advisor and its reply streams back', asyn
   const { store, api } = await office(t)
   store.append('staff.hired', { id: 'S-1', name: 'Advisor', role: 'Advisor' }, 'user')
   const out = []
-  const handle = createBridge({ office: connect({ url: `http://127.0.0.1:${api.port}` }), write: (m) => out.push(m), pollMs: 20, waitMs: 5000 })
+  const handle = createBridge({ office: connect({ url: `http://127.0.0.1:${api.port}`, token: "" }), write: (m) => out.push(m), pollMs: 20, waitMs: 5000 })
   await handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: 1 } })
   await handle({ jsonrpc: '2.0', id: 2, method: 'session/new', params: { cwd: '.', mcpServers: [] } })
   const sessionId = out[1].result.sessionId
@@ -110,7 +110,7 @@ test('terrarium run with an Advisor: the goal goes to the Advisor, the run follo
   })
   const { main } = await import('../bin/terrarium.mjs')
   const lines = []
-  const code = await main(['run', 'Ship the lobby', '--json', '--url', `http://127.0.0.1:${api.port}`], { TERRARIUM_POLL_MS: '20' }, (l) => lines.push(l))
+  const code = await main(['run', 'Ship the lobby', '--json', '--url', `http://127.0.0.1:${api.port}`], { TERRARIUM_POLL_MS: '20', DSH_HOME: join(tmpdir(), 'tr-no-home') }, (l) => lines.push(l))
   assert.equal(code, 0)
   assert.match(Object.values(store.state.messages)[0].text, /Goal: Ship the lobby/)
   const { report } = JSON.parse(lines.at(-1))
@@ -131,4 +131,22 @@ test('MCP import: Claude Code and Codex servers become dsh MCP manager entries; 
   assert.deepEqual(gh.env, { GITHUB_TOKEN: '${credential:GITHUB_TOKEN}', MODE: 'x' })
   assert.equal(ops.find((o) => o.path[1] === 'docs').value.env.DOCS_KEY, '${credential:DOCS_KEY}')
   rmSync(home, { recursive: true, force: true })
+})
+
+test('the local API token is only sent to this machine, never to a remote office', async () => {
+  const seen = []
+  const fetchImpl = async (u, init) => { seen.push([u, init.headers.authorization]); return { status: 200, ok: true, json: async () => ({ state: {} }) } }
+  const { connect: c } = await import('../lib/sdk.js')
+  await c({ url: 'http://100.64.1.2:47900', fetchImpl }).office.status()
+  assert.equal(seen[0][1], undefined, 'no token to a remote address unless given one')
+  await c({ url: 'http://100.64.1.2:47900', token: 'remote-tok', fetchImpl }).office.status()
+  assert.equal(seen[1][1], 'Bearer remote-tok')
+})
+
+test('full access: Claude Code bypasses permissions and Codex runs danger-full-access; off falls back to role modes', async () => {
+  const { cliArgs } = await import('../lib/agents.js')
+  assert.ok(cliArgs('claude-code', { write: true, full: true }).join(' ').includes('--permission-mode bypassPermissions'))
+  assert.ok(cliArgs('claude-code', { write: true }).join(' ').includes('--permission-mode acceptEdits'))
+  assert.ok(cliArgs('codex', { write: true, full: true }).join(' ').includes('-s danger-full-access'))
+  assert.ok(cliArgs('codex', { write: false }).join(' ').includes('-s read-only'))
 })

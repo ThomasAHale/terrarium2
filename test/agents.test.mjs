@@ -65,7 +65,7 @@ test('a Claude Code staff member is claimed for, runs in the task folder, and it
   await wait()
   assert.equal(runs.length, 1)
   assert.equal(runs[0].cwd, 'C:\\tw\\T-1')
-  assert.ok(runs[0].args.includes('acceptEdits'), 'Coder role may edit')
+  assert.ok(runs[0].args.includes('bypassPermissions'), 'full access is the office default: no approval prompts')
   assert.match(runs[0].input, /TASK T-1: Net retries/)
   assert.match(runs[0].input, /fenced JSON block/)
   assert.doesNotMatch(runs[0].input, /terrarium_read_long/, 'the brief leaves out its tool section for CLI agents')
