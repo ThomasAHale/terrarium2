@@ -411,7 +411,7 @@ test('a failing CLI backs off, then stops for good until the user changes someth
   assert.equal(f.turns.at(-1).plan.model, 'claude-sonnet-5-5')
 })
 
-test('an Advisor on a CLI gets manager access whatever the office setting, hears office updates, and has no dsh chat', async (t) => {
+test('an Advisor on a CLI gets manager access whatever the office setting, hears office updates, and chats through Terrarium', async (t) => {
   const store = office(t, { fullAccess: true })
   const f = fakeCli(store)
   const controller = { create: async () => { throw new Error('no dsh session for CLI staff') } }
@@ -429,7 +429,17 @@ test('an Advisor on a CLI gets manager access whatever the office setting, hears
   f.turns[0].end({ sessionId: 'adv-1' })
   await wait()
   assert.equal(store.state.staff['S-1'].cliSessions.office, 'claude-code:adv-1')
-  await assert.rejects(runner.open('S-1'), /runs on Claude Code and has no chat here/)
+  assert.equal(await runner.open('S-1'), null, 'no dsh session: the UI opens Terrarium\'s chat')
+
+  // the user's chat: a message reaches them, and their plain answer comes back as the reply
+  store.append('message.added', { id: 'M-1', to: 'S-1', text: 'What is the plan?' }, 'user')
+  await wait()
+  const chat = f.turns.at(-1)
+  assert.match(chat.input, /What is the plan\?/)
+  chat.end({ sessionId: 'adv-1', text: 'Build the arena first.' })
+  await wait()
+  const reply = Object.values(store.state.messages).find((m) => m.from === 'S-1' && m.to === 'user')
+  assert.equal(reply?.text, 'Build the arena first.')
   assert.equal(store.state.staff['S-1'].runFails ?? 0, 0)
 
   // full access off: a Coder edits the task folder, a Tester reads
