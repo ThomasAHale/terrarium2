@@ -32,7 +32,7 @@ test('cliArgs follow the role: write roles may edit, read-only roles plan / sand
 
 test('parseCliOutput reads Claude Code JSON and Codex JSONL', () => {
   const c = parseCliOutput('claude-code', JSON.stringify({ type: 'result', result: 'hi', session_id: 's-1', total_cost_usd: 0.12 }))
-  assert.deepEqual(c, { text: 'hi', sessionId: 's-1', costUsd: 0.12, isError: false })
+  assert.deepEqual(c, { text: 'hi', sessionId: 's-1', costUsd: 0.12, error: '', isError: false })
   const jsonl = [JSON.stringify({ type: 'thread.started', thread_id: 'th-9' }), JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: 'done it' } })].join('\n')
   assert.deepEqual(parseCliOutput('codex', jsonl), { text: 'done it', sessionId: 'th-9', costUsd: 0, tokens: 0, error: '', isError: false })
   assert.equal(parseCliOutput('codex', jsonl, 'from -o file').text, 'from -o file')
