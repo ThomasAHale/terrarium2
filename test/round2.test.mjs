@@ -363,3 +363,11 @@ test('each terrarium gets a workspace folder in the default workspace, registere
   assert.ok(existsSync(join(docs, 'Terrarium', 'r2')))
   assert.deepEqual(created, [[join(docs, 'Terrarium', 'r2'), 'Terrarium · r2']])
 })
+
+test('answer options: commas inside brackets or quotes stay in one option', () => {
+  assert.deepEqual(host.parseList('Parody names, Keep everything as in my brief (real names, Kies, Mateo, Joe traitor), Let me answer each one'),
+    ['Parody names', 'Keep everything as in my brief (real names, Kies, Mateo, Joe traitor)', 'Let me answer each one'])
+  assert.deepEqual(host.parseList('a, "b, c", d'), ['a', '"b, c"', 'd'])
+  assert.deepEqual(host.parseList('["x, y", "z"]'), ['x, y', 'z'])
+  assert.deepEqual(host.parseList('one\ntwo, three', '\n'), ['one', 'two, three'])
+})
