@@ -371,3 +371,17 @@ test('answer options: commas inside brackets or quotes stay in one option', () =
   assert.deepEqual(host.parseList('["x, y", "z"]'), ['x, y', 'z'])
   assert.deepEqual(host.parseList('one\ntwo, three', '\n'), ['one', 'two, three'])
 })
+
+test('staff sessions are attached to the office workspace (dsh lists only attached sessions)', async (t) => {
+  const docs = tmp(t, 'tr-ws-')
+  const attached = []
+  const ws = { path: join(docs, 'Terrarium', 'r2'), sessionIds: [], attachSession: async (id) => { attached.push(id) } }
+  const registry = { requireState: () => ({ defaultWorkspaceId: 'w1' }), get: () => ({ path: docs }), resolveByPath: async (p) => (p === ws.path ? ws : undefined), create: async () => {} }
+  const { store } = await boot(t, { services: { workspaceRegistry: registry } })
+  await wait(50)
+  store.append('staff.hired', { id: 'S-1', name: 'A', role: 'Coder' }, 'user')
+  store.append('staff.updated', { id: 'S-1', sessionId: 'session-1' }, 'system')
+  store.append('staff.updated', { id: 'S-1', deskSessionId: 'session-2' }, 'system')
+  await wait(50)
+  assert.deepEqual(attached, ['session-1', 'session-2'])
+})
