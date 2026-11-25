@@ -336,12 +336,13 @@ test('at most cliLimit CLI processes run at once, across both CLIs; the next sta
   const store = office(t)
   const f = fakeCli(store)
   mk(t, store, f)
+  store.append('office.set', { cliLimit: 2 }, 'user') // no cap by default; the user can set one
   for (const [i, model] of ['claude-code/claude-haiku-5-5', 'codex/gpt-6-luna', 'claude-code/claude-haiku-5-5', 'codex/gpt-6-luna'].entries()) {
     store.append('staff.hired', { id: `S-${i + 1}`, name: `C${i + 1}`, role: 'Coder', model }, 'user')
     store.append('task.created', { id: `T-${i + 1}`, title: `Job ${i + 1}`, role: 'Coder', scope: [`dir${i}/**`] }, 'user')
   }
   await wait()
-  assert.equal(f.turns.length, 2, 'default cap is 2')
+  assert.equal(f.turns.length, 2, 'capped at the set limit')
   assert.equal(Object.values(store.state.tasks).filter(x => x.status === 'in_progress').length, 2, 'nothing is claimed for people who cannot start')
   const who = f.turns[0].plan.dir.split('\\').pop()
   f.handOff(Object.values(store.state.tasks).find(x => x.assignee === who).id, who)
