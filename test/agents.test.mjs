@@ -182,3 +182,21 @@ test('Codex: its real error and token use are read from the JSONL; the newest in
   assert.ok(pick.cmd.endsWith(join('b2', 'codex.exe')), pick.cmd)
   assert.ok(cliArgs('codex', { resume: 'th-1', full: true }).join(' ').includes('sandbox_mode="danger-full-access" resume th-1'))
 })
+
+test('staff on agent/codex:<model> or agent/claude-code:default run that CLI with no Models-page entry', async (t) => {
+  const store = office(t)
+  const runs = []
+  const codexDone = { code: 0, stderr: '', lastMessage: '```json\n{"result":"done","note":"ok","report":"r"}\n```', stdout: JSON.stringify({ type: 'thread.started', thread_id: 'th-1' }) }
+  const runAgent = async (agent, o) => { runs.push({ agent, args: o.args('last.txt') }); return agent === 'codex' ? codexDone : reply({ result: 'done', note: 'ok', report: 'r' }) }
+  const runner = createRunner({ store, controller: {}, debounceMs: 0, getProfiles: () => [], prepareTask: async () => 'C:/tw/x', runAgent })
+  t.after(() => runner.dispose())
+  store.append('staff.hired', { id: 'S-1', name: 'Codex 1', role: 'Coder', model: 'agent/codex:gpt-6.2-sol' }, 'user')
+  store.append('staff.hired', { id: 'S-2', name: 'Claude 1', role: 'Coder', model: 'agent/claude-code:default' }, 'user')
+  store.append('task.created', { id: 'T-1', title: 'a', role: 'Coder', route: ['Coder'] }, 'user')
+  store.append('task.created', { id: 'T-2', title: 'b', role: 'Coder', route: ['Coder'] }, 'user')
+  await wait(120)
+  const codex = runs.find((r) => r.agent === 'codex'), claude = runs.find((r) => r.agent === 'claude-code')
+  assert.ok(codex && codex.args.join(' ').includes('-m gpt-6.2-sol'), JSON.stringify(runs))
+  assert.ok(claude && !claude.args.includes('--model'), 'default means Claude Code picks its own model')
+  assert.deepEqual([store.state.tasks['T-1'].status, store.state.tasks['T-2'].status], ['done', 'done'])
+})
