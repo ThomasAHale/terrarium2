@@ -74,6 +74,10 @@ That token carries the staff tools only. Tools that create tasks or manage peopl
 
 For heartbeats, live activity and the scope guard in a session you started yourself, install a hook config from `hooks/` (Claude Code, Codex, Oh My Pi); see `hooks/README.md`.
 
+## Image to 3D (TRELLIS.2)
+
+Staff have a `terrarium_image_to_3d` tool: one image (a file in the task folder, or a URL) becomes a textured `.glb` saved in the task folder (default `assets/3d/<name>.glb`). It runs Microsoft's [TRELLIS.2](https://github.com/microsoft/TRELLIS.2) on its public Hugging Face Space, so the image is sent to Hugging Face and nothing is installed locally. Anonymous use gets only a few minutes of GPU a day; for real use, create a free access token at huggingface.co/settings/tokens and save it as `HF_TOKEN` (Models page → any API entry's key field takes the variable name, or set it as a Windows user environment variable), then restart DeepSeek Harness.
+
 ## Drive it from code or an editor
 
 - **JavaScript**: `import { connect } from 'terrarium/sdk'`, then `office.status()`, `task.create()`, `task.update()`, `advisor.send()`, `stop()`.
