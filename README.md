@@ -55,6 +55,26 @@ node bin/terrarium.mjs <command>      # or `terrarium` when the package is linke
 
 The host listens on `http://127.0.0.1:47900`. Override with `--url` or `TERRARIUM_URL`; for remote use pass `--token` or `TERRARIUM_TOKEN` (the remote token, see below). If the host is not running you get `Terrarium host not running at <url>`.
 
+## Claude Code and Codex staff
+
+If the `claude` or `codex` CLI is installed and logged in, the model dropdown gets a **Claude Code** and a **Codex** group. Pick one and that person runs as that CLI on your own login (Claude subscription, ChatGPT plan) instead of a DeepSeek Harness model. Nothing is added to the Models page or to DeepSeek Harness's providers.
+
+What they can do:
+
+- Use the same office tools as everyone else (take the task, report progress, tick requirements, hand off, ask you), through Terrarium's MCP server with a token that is theirs alone and ends with the run.
+- Work in the task's worktree. Every tool call goes through Terrarium's hook, so it shows on the Board and a write outside the worktree or the task's scope is refused.
+- Continue the same CLI session when a task comes back to them.
+
+What they cannot do:
+
+- Load anything of yours. Each run starts with only Terrarium's MCP server and hook: no MCP servers, plugins, hooks, skills or `CLAUDE.md` from your `~/.claude`, and Codex gets its own `CODEX_HOME` (only the login file is shared), so nothing from `~/.codex/config.toml` either. If a run reports any other MCP server or plugin, Terrarium kills it at once.
+- Chat with you in DeepSeek Harness. Send them a message or an order; the Advisor on a CLI hears office updates the same way.
+- Manage with their hands. An Advisor or Lead on a CLI has the office tools and can read files, but has no shell and cannot edit, whatever the office setting (Codex: read-only sandbox).
+
+Permissions follow **Staff run with full access** in Office settings, like native staff. On (the default): no sandbox and no approval prompts (`bypassPermissions`, `danger-full-access`). Off: builders edit inside the task folder (Claude Code `acceptEdits` with file tools confined to it, Codex `workspace-write`); everyone else is read-only, and on Claude Code that also means no shell. Claude Code has no OS sandbox on Windows, so with full access off a builder's shell commands are still not confined; use Codex for that.
+
+At most 2 of these processes run at once across the office (`cliLimit` in the office settings API). STOP kills them with everything they started. A CLI that fails is retried after 30 s and 2 min; after 3 failures the error stays on the person's card and nothing restarts until you change their model or pause and resume them.
+
 ## Phone
 
 Team -> **Phone** shows pairing details. Set the bind address there (your PC's Tailscale IP, or `0.0.0.0`; it takes effect on the next start) and use the shown token. Requests with `Authorization: Bearer <token>` can use the whole API from other devices; without a token the API stays loopback-only. Only expose it over a network you trust (a tailnet), never the open internet. The iOS app lives in `mobile/`.
