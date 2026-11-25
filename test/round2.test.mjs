@@ -309,3 +309,57 @@ test('runner: a blank model works for a Coder; wake-ups for one task are capped'
   const wakes = controller.of('prompt').filter(p => /Work is waiting for you \(T-1/.test(p.content[0].text))
   assert.equal(wakes.length, MAX_NUDGES + 1)
 })
+
+test('handbook API: add, edit (a new line in place of the old), delete; bad sections refused', async (t) => {
+  const { store, call } = await boot(t, { withApi: true })
+  let r = await call('POST', '/api/notes', { section: 'gotchas', text: 'Run npm ci, not install', roles: ['Coder'] })
+  assert.equal(r.status, 201)
+  const id = (await r.json()).note.id
+  r = await call('PATCH', `/api/notes/${id}`, { text: 'Run npm ci' })
+  const edited = (await r.json()).note
+  assert.deepEqual([edited.section, edited.text, edited.roles], ['gotchas', 'Run npm ci', ['Coder']])
+  assert.ok(!store.state.notes.some((n) => n.id === id))
+  assert.equal((await call('DELETE', `/api/notes/${edited.id}`)).status, 200)
+  assert.equal((await call('POST', '/api/notes', { section: 'misc', text: 'x' })).status, 400)
+})
+
+test('inbox to the Advisor: it hears about new items, answers with terrarium_answer, never its own', async (t) => {
+  const { tool, store, hire } = await boot(t)
+  const adv = await hire('Advisor', 'Advisor'), coder = await hire('Coder 1', 'Coder')
+  store.append('office.set', { inboxTo: 'advisor' }, 'user')
+  await tool.terrarium_ask({ staffId: coder, text: 'Use sqlite or postgres?', options: 'sqlite,postgres' })
+  const item = Object.values(store.state.inbox).at(-1)
+  assert.match(Object.values(store.state.messages).at(-1).text, new RegExp(`Inbox ${item.id} .*sqlite / postgres`))
+  assert.match(await tool.terrarium_answer({ staffId: adv, itemId: item.id, answer: 'sqlite' }), /answered/)
+  assert.equal(store.state.inbox[item.id].answer, 'sqlite')
+  await tool.terrarium_ask({ staffId: adv, text: 'Spend $20 on assets?' })
+  const own = Object.values(store.state.inbox).at(-1)
+  assert.ok(!Object.values(store.state.messages).some((m) => m.text.includes(own.id)), 'the Advisor is not told about its own question')
+  assert.match(await tool.terrarium_answer({ staffId: adv, itemId: own.id, answer: 'yes' }), /cannot answer your own/)
+  assert.match(await tool.terrarium_answer({ staffId: coder, itemId: own.id, answer: 'yes' }), /not allowed/)
+})
+
+test('the Advisor digest says when someone cannot run (not when a provider is retrying)', async () => {
+  const { digestLine } = await import('../lib/runner.js')
+  const state = { staff: { 'S-1': { name: 'Coder 1' } }, tasks: {}, inbox: {} }
+  assert.match(digestLine(state, { type: 'staff.updated', data: { id: 'S-1', runError: 'model not found: x' } }), /Coder 1 cannot run: model not found/)
+  assert.equal(digestLine(state, { type: 'staff.updated', data: { id: 'S-1', runError: 'provider trouble, retrying in 30 s' } }), null)
+  assert.equal(digestLine(state, { type: 'staff.updated', data: { id: 'S-1', status: 'idle' } }), null)
+})
+
+
+test('each terrarium gets a workspace folder in the default workspace, registered with dsh', async (t) => {
+  const docs = tmp(t, 'tr-docs-')
+  const created = []
+  const registry = {
+    requireState: () => ({ defaultWorkspaceId: 'w1' }),
+    get: (id) => (id === 'w1' ? { path: docs } : undefined),
+    resolveByPath: async () => undefined,
+    create: async (path, title) => { created.push([path, title]) },
+  }
+  const { store } = await boot(t, { services: { workspaceRegistry: registry } })
+  await wait(50)
+  assert.equal(store.state.office.projectDir, join(docs, 'Terrarium', 'r2'))
+  assert.ok(existsSync(join(docs, 'Terrarium', 'r2')))
+  assert.deepEqual(created, [[join(docs, 'Terrarium', 'r2'), 'Terrarium · r2']])
+})
