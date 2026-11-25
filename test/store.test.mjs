@@ -229,3 +229,10 @@ test('budgets: the clock banks minutes when work stops, spend adds up per task a
   const next = run([at('task.spend', { id: 'T-1', usd: 1 }, day), at('task.spend', { id: 'T-1', usd: 2 }, day + 86_400_000)])
   assert.deepEqual(next.spend, { day: '2026-11-25', usd: 2 }, 'a new day starts from zero')
 })
+
+test('inbox items keep at most 4 sentences and 500 characters', async () => {
+  const { inboxText } = await import('../lib/store.js')
+  assert.equal(inboxText('One. Two? Three! Four. Five. Six.'), 'One. Two? Three! Four. …')
+  assert.equal(inboxText('v1.2 is out. Ship it'), 'v1.2 is out. Ship it')
+  assert.equal(inboxText('x'.repeat(900)).length, 500)
+})
