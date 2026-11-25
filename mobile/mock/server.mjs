@@ -19,7 +19,7 @@ export function seed() {
 		goal: { title: "Lobby v1", taskIds: ["T-1", "T-2", "T-3", "T-4", "T-5"] },
 		staff: {
 			"S-1": { id: "S-1", name: "Advisor", role: "Advisor", model: "deepseek/deepseek-v4-pro", status: "idle", paused: false },
-			"S-2": { id: "S-2", name: "Coder 1", role: "Coder", model: "agent/Claude Code", status: "working", paused: false },
+			"S-2": { id: "S-2", name: "Coder 1", role: "Coder", model: "deepseek/deepseek-v4", status: "working", paused: false },
 			"S-3": { id: "S-3", name: "Tester 1", role: "Tester", model: "tr-qwen-27b/qwen", status: "working", paused: false },
 			"S-4": { id: "S-4", name: "Builder 1", role: "Builder", model: "", status: "waiting", paused: true, runError: "no model set" },
 		},

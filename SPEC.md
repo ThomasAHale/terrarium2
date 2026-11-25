@@ -6,9 +6,9 @@ Status: **draft for review** · 2026-11-23 · base: deepseek-harness `dsh` (desk
 
 Implemented as a DeepSeek Harness plugin in this folder (`lib/`, `bin/`, `python/`, `hooks/`, tests in `test/`); module contracts in `CONTRACTS.md` §1–§16. Every section of this spec is built. A full audit against this spec on 2026-11-24 found 53 gaps; all are closed (CONTRACTS §16 lists where each lives). Limits that remain:
 
-- **Not run live end to end**: verified with `npm test`, real git, the real cordis / schemastery / dsh-tools packages extracted from the installed app, the official MCP client (staff and boss tokens), and a UI render harness; not yet with real models, the real Claude Code / Codex / ACP CLIs (that uses the user's accounts) or inside a running DeepSeek Harness window after the latest changes.
+- **Not run live end to end**: verified with `npm test`, real git, the real cordis / schemastery / dsh-tools packages extracted from the installed app, the official MCP client (staff and boss tokens), and a UI render harness; not yet with real models or inside a running DeepSeek Harness window after the latest changes.
 - **Checked against real dsh / agent code (not a live session)**: the native scope guard denies writes inside dsh's real tool pipeline; the UI bridge runs on dsh's real connection service (owner-only); read-only roles set the sandbox mode (dsh ships no read-only preset); the user's default model is restored after each staff model pick; Codex hooks (`.codex/hooks.json`, `apply_patch` with the patch in `command`) and Oh My Pi's `tool_call` event (`toolName`, `input`, `{ block, reason }`) were read from the installed binaries.
-- **Cost**: providers that report cost (Claude Code) count in dollars and toward the daily cap; native sessions are charged dsh token-meter estimates (marked as estimates) that count toward token budgets, not the dollar cap.
+- **Cost**: native sessions are charged dsh token-meter estimates (marked as estimates) that count toward token budgets; no engine reports dollars.
 - **State lives in Terrarium's own event log** (`<DSH_HOME>/terrarium/<office>.jsonl` + snapshots), not a dsh session log (§3): same guarantees, simpler to own.
 - **Escalation's "stronger model" rung** hands the task to another person in the same role (preferring a different model); it does not change anyone's model.
 - **Scope at hand-off** is checked on the worktree diff; tasks without a worktree (no git, or asset/research routes) rely on the live hook guard.
@@ -24,7 +24,7 @@ Terrarium is a self-contained harness that runs a team of AI agents like an **of
 - Urgent work jumps the queue, blocked work waits, and nobody sits idle while something they can do is waiting.
 - The **user** is the boss: they can create tasks by hand, set priorities, assign people and sign things off. Or they can just talk to the **Advisor** and let it run the office.
 
-Agents can be DeepSeek, any API model, local models, Claude Code, Codex or Grok/ACP agents, mixed freely. Teams run for hours or days without losing work.
+Agents can be DeepSeek, any API model or local models, mixed freely; your own Claude Code / Codex / Oh My Pi sessions can join over MCP. Teams run for hours or days without losing work.
 
 Terrarium is a **deepseek-harness plugin bundle** (server half + UI half). It has no fork of dsh and no outside files it depends on: no Obsidian vault, no Markdown board, no lock files.
 
@@ -45,7 +45,7 @@ Read from the repo (READMEs, docs, design notes; source not audited):
 | Plugin model | Cordis kernel, everything is a plugin; bundles + `cordis.patch.yml`; `dsh plugin add` | — |
 | UI extension | Client plugins (`dsh.client` + `exports["./client"]`) can add sidebar pages, session tabs, right-sidebar tabs, header buttons, menus (§8). **Verified locally** (§8.3) | — |
 | Durable state | Append-only JSONL+zstd session logs, checkpoints, `ctx.sessionProjections` | The office's own records (tasks, staff, hand-offs) |
-| Sub-agents | `ctx.subagents`: `spawn`, `fork` (multi-turn), `acp`, `codex`, `claude-code`, `dsh-sdk` (one-shot); 8 active, depth 1 default; abort/interrupt | Multi-turn external agents |
+| Sub-agents | `ctx.subagents`: `spawn`, `fork` (multi-turn), `acp`, `codex`, `claude-code`, `dsh-sdk` (one-shot); 8 active, depth 1 default; abort/interrupt | — |
 | Team board | `agent-team`: task DAG in one session | Single process, no priorities, routing or wake-up. Terrarium replaces it with its own office model |
 | Long horizon | compaction + overflow recovery, spill, `goal`, RFC 5545 `schedule`, background `jobs` | Dispatcher, supervisor, budgets |
 | Models | `llm-deepseek`, `llm-pi-ai` (OpenAI, Anthropic, Gemini, any OpenAI-compatible incl. local) | Local engine lifecycle, per-role models |
@@ -68,7 +68,7 @@ xAI's page refused fetch (403). The list below comes from third-party write-ups 
 | Plan mode: plan needs approval before edits | **Sign-off gate** on new plans (§6.3) |
 | Arena: several agents try the same task, best wins (unverified) | **Competition tasks** (§6.6) |
 | Headless `-p` with JSON output, resume flags | `terrarium run` CLI (§8.4) |
-| ACP agent over stdio | Drive Grok via `grok agent stdio`; expose the Advisor over ACP |
+| ACP agent over stdio | Expose the Advisor over ACP |
 | AGENTS.md, skills, plugins | Roles are skills + presets (§4) |
 | `/skillify` (turn a session into a skill) | "Make this a role/procedure" from a finished task |
 | Hooks `PreToolUse` / `PostToolUse` / `SessionStart` | Hook bridge (§7.3) |
@@ -97,8 +97,7 @@ Scopes, `app:` scopes for single-instance apps, dependencies, "done when", budge
 │  hook bridge  ── events from outside agents                     │
 │  Terrarium API── MCP server + SDK methods + ACP                 │
 └───────┬───────────────┬──────────────┬───────────────┬─────────┘
-   dsh sessions     Claude Code     Codex        ACP agents (Grok…)
-   (any model)      Agent SDK       app-server   + outside sessions via MCP
+   dsh sessions (any model)                    outside sessions via MCP
 ```
 
 - **Runs inside dsh.** Terrarium's server half is dsh plugins in the Host process: the desktop app's host, or `dsh --profile terrarium` as a headless web host for unattended runs.
@@ -141,7 +140,6 @@ An agent gets the brief when it takes a task and reads the long record only when
 **Compatibility**
 
 - Target the installed dsh build; test against that and the newest. All dsh calls go through `dshCompat`. At start-up Terrarium probes each service and UI slot it needs; a missing one turns off that feature with a visible notice instead of crashing.
-- Every engine declares what it supports (§7.1), and each missing ability has a set fallback. No feature assumes the best engine.
 - The lowest common path is MCP plus a text brief, so any agent that can call MCP tools can be staff.
 - Office events carry a schema version and migrate forward on load, following dsh's own session-format rules.
 - Windows first: scopes compare case-insensitively with `/` and `\` treated the same; worktrees live under a short root (e.g. `C:\tw\T-42`) with `core.longpaths` on. Long paths already broke a plain checkout of dsh on this machine.
@@ -175,7 +173,7 @@ Each agent is a **staff member**:
 |---|---|
 | Name | `Coder 1`, or a custom name |
 | Role | One job (below); can be changed by the Advisor or user |
-| Engine | `native:<model>` (dsh agent on DeepSeek/API/local), `claude-code`, `codex`, `acp:<agent>`, `outside` (a session that joined via MCP) |
+| Engine | `native` (dsh agent on DeepSeek/API/local model) or `outside` (a session that joined via MCP) |
 | Capacity | How many tasks at once (default 1); local models also limited by engine slots (§7.2) |
 | Status | working · idle · waiting · away (lost heartbeat) · off |
 | Inbox | Tasks assigned, hand-offs to accept, messages, review requests |
@@ -340,30 +338,14 @@ A task with `competitors: 3` runs 3 people (ideally different models) in separat
 | Engine | How it runs | Follow-ups |
 |---|---|---|
 | Native, on DeepSeek, API or local model | Its own dsh session with Terrarium tools | Yes, multi-turn, cold-resumable |
-| Claude Code | Agent SDK through a `persistent-external` provider | Yes: resumes the same SDK session |
-| Codex | app-server through the same provider | Yes: resumes the same thread |
-| ACP agents (Grok Build, Gemini CLI, …) | ACP client | Yes if the agent supports `session/resume`, else a new session with a hand-off summary |
+| Native, local model without tool calling | Text brief in, JSON result block out (one re-ask) | One run per task |
 | Outside sessions | A user-opened Claude Code / Codex / Oh My Pi session that connects to the **Terrarium MCP server** and joins as staff | They call `next_task`, `hand_off`, `ask`, `add_note` |
-
-dsh's built-in `claude-code`, `codex` and `acp` providers are one-shot, so Terrarium adds one `persistent-external` provider that stores the external session id per task. Each such staff member still has a thin dsh session as its desk, which holds the Chat and Desk tabs and relays to the external agent.
 
 **Same brief, same result for every engine.**
 
 - Brief: task, requirements, scope, worktree, role description, relevant handbook lines, budget, hand-off note, progress notes.
 - Result: `done | passed | failed | blocked | needs_user`, evidence, lessons. It's returned through a `hand_off` tool call or structured output where the engine has one; otherwise as a JSON block in the final message, with one re-ask if it doesn't parse.
 - Files changed are read from the worktree diff, not taken from the agent's word.
-
-**What each engine supports, and the fallback when it doesn't:**
-
-| Ability | Native | Claude Code | Codex | ACP | Outside (MCP) | Fallback |
-|---|---|---|---|---|---|---|
-| Resume same session | yes | yes | yes | some | n/a | New session + progress notes + hand-off summary |
-| Live hooks (heartbeat, deny out-of-scope write) | yes | yes | yes | no | if user installs hooks | Process liveness for heartbeat; scope checked on the diff at hand-off |
-| Reported cost | yes | yes | yes | some | no | Estimate from token meter, or time only; marked as estimate |
-| Terrarium tools | built in | via MCP | via MCP | via MCP if agent supports MCP | via MCP | Text brief in, JSON block out |
-| Interrupt / STOP | yes | yes | yes | `session/cancel` | on next tool call | Kill the process; task requeued with notes |
-
-"Some" and the Claude Code/Codex columns are to be confirmed per agent in M3; the table is the contract the adapters must fill in, and the UI shows each staff member's actual abilities.
 
 Testers and reviewers default to a different model from the builder when one is configured, so the same blind spot doesn't pass its own work.
 
@@ -426,7 +408,6 @@ Rules:
   - Scope enforcement: a write outside the task's scope is denied at `PreToolUse`.
   - Live activity on the board.
   - Stall detection.
-  - Cost capture.
 - Native agents produce the same events from dsh `tools/pre-execute` / `post-execute`. Every agent ends up in one activity stream.
 
 ### 7.4 Terrarium API (driving Terrarium from outside)
@@ -442,7 +423,7 @@ Rules:
 
 | View | Where (dsh slot) | Shows |
 |---|---|---|
-| **Office bar** | Bottom strip, always visible (`shell.bottom`) | People working, P0 count, spend today, **STOP**, and the Advisor's **progress bar** (below) |
+| **Office bar** | Bottom strip, always visible (`shell.bottom`) | People working, P0 count, **STOP**, and the Advisor's **progress bar** (below) |
 | **Board** | Left-sidebar page (`sidebar.panellist` + `main`) | The work: every task by status, with assignee and live status on each card. New task, drag to reorder. The progress bar sits large across the top |
 | **Team** | Left-sidebar page | The structure: how the Advisor has organised people. No current work, just names and roles (below) |
 | **Inbox** | Left-sidebar page | What waits on you (sign-offs, `needs user`, budget overruns) plus the Advisor's stand-ups |
@@ -479,17 +460,16 @@ On 2026-11-23, a test client plugin registered a left-sidebar page (`sidebar.pan
 - Default `workspace-write` inside each task's worktree; Tester/Researcher/Reviewer read-only.
 - dsh warns its sandbox is not isolation and Windows enforcement is partial. Recommend a VM/container for unattended runs. Staff run with full access (`danger-full-access`, no approval prompts) by default, so unattended work never waits on approvals; Office settings turns it off, and then each role's own mode applies.
 - `needs user` is mandatory for spending money, publishing, credentials and accounts.
-- Outside agents' permission modes (dsh defaults: Codex `never`, Claude Code `dontAsk`) are set per role and shown on their staff card.
 - The Terrarium API binds to localhost with a token; boss tools need a separate token from staff tools.
 
 ## 10. Milestones
 
 | # | Scope | Done when |
 |---|---|---|
-| M0 spike | ✅ UI tabs verified (§8.3). Remaining: headless run on Windows; `claude-code` / `codex` / `acp` providers; local llama.cpp via `llm-pi-ai`; a Host plugin creating and driving its own sessions; start-up capability probe | One DeepSeek, one Claude Code and one local-model agent each finish a toy task |
+| M0 spike | ✅ UI tabs verified (§8.3). Remaining: headless run on Windows; local llama.cpp via `llm-pi-ai`; a Host plugin creating and driving its own sessions; start-up capability probe | One DeepSeek and one local-model agent each finish a toy task |
 | M1 Office core | Office store (events + projection), tasks/roles/staff, Board page with New task, dispatcher with priorities, dispatch journal + restart reconcile, progress notes, native agents, Advisor on digests | User creates 5 tasks by hand with priorities. 3 native agents build → test → review them in priority order. A Host restart resumes |
 | M2 Hand-offs | Routes, send-back to same person, delegate, ask/escalate, scope and route rules, worktrees, merge queue with checks, escalation ladder | A failed test returns to its builder, gets fixed, passes and merges with no user help |
-| M3 Outside agents | `persistent-external` provider, hook bridge, Terrarium MCP server, engine ability table filled in per agent | A Claude Code agent and a Codex agent work tasks alongside native ones; a user-opened session joins via MCP |
+| M3 Outside agents | Hook bridge, Terrarium MCP server | A user-opened session joins via MCP and works tasks alongside native ones |
 | M4 Models | API providers page, local model profiles + Add setting, slots, tool-calling self-test, per-role models + fallback, model-swap batching | A spec-decoding Variable setting saves, the engine restarts with it, and slots are respected |
 | M5 Long runs | Supervisor, budgets + daily cap, provider limits, Advisor session rotation, goal re-checks, sign-off gate, P0 pre-emption, competitions, handbook tidy-up, stand-ups | 8-hour unattended run on a real project: no lost work, main never left broken, a killed Host resumes mid-run, budget report produced |
 | M6 Polish | Team workflow board (drag to reorganise), progress bar, Inbox, Desk tab, office bar, phone, CLI, SDK/ACP | User runs the office from the desktop app and phone |
@@ -501,8 +481,6 @@ On 2026-11-23, a test client plugin registered a left-sidebar page (`sidebar.pan
 - **Telemetry**: official DeepSeek requests include a user id header and the plugin list.
 - **Cost**: parallel agents and competitions multiply spend. Budgets ship before competitions.
 - **Sessions per staff member** (§3) rests on a Host plugin being able to create and drive sessions. If M0 shows it can't, fall back to sub-agents under a thin per-office parent and raise the dsh limits.
-- **Engine abilities** for Claude Code, Codex and ACP agents (§7.1 table) are expected, not yet tested.
-- **Grok Build facts are unverified.** Check `grok agent stdio` before M3.
 - **Losing the Planetarium 1.x board.** An optional one-time importer (`Board.md` → Terrarium tasks/notes) can cover existing users. Low priority.
 
 ## 12. Open questions

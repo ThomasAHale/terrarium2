@@ -5,7 +5,7 @@ A multi-agent office for [DeepSeek Harness](https://github.com/deepseek-ai) (dsh
 - Tasks with requirements, priorities (P0 to P3), dependencies and scopes (which files a task may touch)
 - Roles, hand-offs and send-backs (a failed test returns to the same builder)
 - One git worktree per code task, a merge queue that runs your check command
-- Budgets (minutes per task, dollars per day), an Inbox for questions, sign-offs and budget requests
+- Budgets (minutes or tokens per task), an Inbox for questions, sign-offs and budget requests
 - Local models and API models as staff
 - A CLI, a phone app and an MCP server for your own agents
 
@@ -21,7 +21,7 @@ Restart DeepSeek Harness. Terrarium appears in the left sidebar. Needs Node 24 (
 
 ## First steps
 
-1. **Team -> Project folder.** Pick the folder the team works in. If it is a git repository, code tasks get their own worktree. Optionally set a check command (the checkmark button, for example `npm test`) that must pass before work merges.
+1. **Team -> Office.** Pick the project folder the team works in. If it is a git repository, code tasks get their own worktree. Optionally set a check command (for example `npm test`) that must pass before work merges.
 2. **Hire.** On the Team page add a person, pick a role and a model. Hire an Advisor first: new staff report to them.
 3. **New task.** On the Board, press New task. Give it a title, requirements ("done when" lines), a priority and, for code, a scope. Your tasks start as ready; staff pick work by priority.
 4. **Advisor.** Board -> Advisor opens a chat with the office manager. Ask it to plan, split work or explain what is going on.
@@ -90,8 +90,8 @@ Staff have a `terrarium_image_to_3d` tool: one image (a file in the task folder,
 - Staff work in `workspace-write` inside the task's worktree. Tester, Researcher and Reviewer are read-only.
 - dsh warns its sandbox is **not isolation**, and on Windows enforcement is only partial. For unattended runs use a VM or container. `danger-full-access` is an explicit per-office opt-in only.
 - Anything that spends money, publishes, or touches credentials and accounts must go to `needs user` (the Inbox). Agents cannot approve their own sign-offs.
-- The API binds to localhost, rejects foreign `Host` headers and requires `x-terrarium: 1` on writes. Boss tools need the boss token; the staff token acts only as people who joined through it and never as a manager; run tokens are revoked when their run ends.
-- Budgets: per task in minutes, dollars or tokens (80% warning, 100% asks you and the Advisor), and a daily dollar cap that stops new work when reached.
+- The API binds to localhost, rejects foreign `Host` headers and requires `x-terrarium: 1` on writes. Boss tools need the boss token; the staff token acts only as people who joined through it and never as a manager.
+- Budgets: per task in minutes or tokens (80% warning, 100% asks you and the Advisor).
 - dsh is pre-1.0 and breaks between versions. Terrarium pins the dsh packages it was tested with (`package.json` peer dependencies) and keeps every dsh call in `lib/dsh-compat.js`; read dsh's upgrade guide before updating.
 
 ## Attribution and telemetry

@@ -285,42 +285,32 @@ Hand-written bundle in the module-loader shape (copy the wrapper from `~/.dsh/pl
 - **Busy until idle**: a staff member is busy from the prompt until `agent.whenIdle()`; then they are nudged (at most 2 per task) if they still hold an in-progress task without handing off.
 - **Advisor**: the same, plus a batched "Office update" of hand-offs, new tasks, inbox answers, departures and stop/resume whenever it is idle. The user talks to it in its session (Board → 💬 Advisor hires one on the default model if there is none).
 - **Errors** (no workspace, unknown model…) are written to the staff card as `runError` and shown in the Team inspector.
-- **Models become runnable**: API entries and running local engines are registered as `llm-pi-ai` providers `tr-<name>` through dsh's `settings.mutate` (the same path as Settings → Models). Ids it registered are kept in `providers.json` and removed again when the entry is deleted or the engine stops. Keys come from the entry's `apiKeyEnv`. Agent entries (Claude Code, Codex, ACP) are not models and are not yet runnable as staff.
+- **Models become runnable**: API entries and running local engines are registered as `llm-pi-ai` providers `tr-<name>` through dsh's `settings.mutate` (the same path as Settings → Models). Ids it registered are kept in `providers.json` and removed again when the entry is deleted or the engine stops. Keys come from the entry's `apiKeyEnv`.
 - API: `GET /api/catalog` (dsh `modelCatalog()`), `POST /api/staff/:id/open` → `{sessionId}`, `PATCH /api/office {projectDir}`.
-- UI: staff Model is a dropdown of the catalog; Team inspector and node menu have **Open chat** (opens via `uiWorkspace.openSession` when available); Board has **💬 Advisor**; Team header sets the project folder; the Desk tab shows the staff member whose session it is in.
+- UI: staff Model is a dropdown of the catalog; Team inspector and node menu have **Open chat** (opens via `uiWorkspace.openSession` when available); Board has **💬 Advisor**; Team → ⚙ Office sets the project folder; the Desk tab shows the staff member whose session it is in.
 
-## 12. Claude Code / Codex staff and per-task worktrees
+## 12. Per-task worktrees
 
 **Worktrees (`lib/git.js`)**
-- Set the office's project folder (Team → 📁). When it is a git repository, every task whose route does not start with Builder or Researcher gets a worktree on branch `terrarium/<task>` under `office.worktreeRoot` (default `<drive>:\tw\<repo>`, short to avoid Windows long-path failures; `core.longpaths` is turned on). Builder/Researcher work stays in the project folder (binary assets cannot merge; scope claims protect them).
+- Set the office's project folder (Team → ⚙ Office). When it is a git repository, every task whose route does not start with Builder or Researcher gets a worktree on branch `terrarium/<task>` under `office.worktreeRoot` (default `<drive>:\tw\<repo>`, short to avoid Windows long-path failures; `core.longpaths` is turned on). Builder/Researcher work stays in the project folder (binary assets cannot merge; scope claims protect them).
 - The worktree is created on first claim, recorded on the task (`worktree`, `branch`), named in every brief ("Work in: …"), and reused by the tester, reviewer and any later builder.
-- **Merge queue**, one task at a time, when a task reaches Done: commit leftovers → rebase onto the project's current branch → run `office.checkCommand` (Team → ✓, e.g. `npm test`) in the worktree → fast-forward → remove the worktree and branch. A rebase conflict (with the conflicting files), a failed check (with the output tail) or a failed fast-forward hands the task back to its builder (`from: "Merge queue"`). Git is always called with argument lists; only the check command runs through a shell.
-
-**CLI staff (`lib/agents.js`, runner)**
-- Models → Add → Agent, then pick it as a staff member's model ("Agents (CLI)" group, value `agent/<entry name>`). Claude Code and Codex are supported; ACP entries are not yet runnable.
-- On Windows the npm `.cmd` shim is resolved to its real target (Claude Code's native `claude.exe`, or `node codex.js`) and started without a shell. The prompt goes on stdin.
-- Terrarium claims the task for them, prepares its folder, and runs one headless turn: `claude -p --output-format json --permission-mode acceptEdits|plan [--resume id] --add-dir <dir>` or `codex exec --json -o <file> -s workspace-write|read-only -C <dir> -` (`codex exec … resume <id> -` for follow-ups). Write access follows the role's permission.
-- CLI agents cannot call tools yet, so they end with a fenced JSON block `{result, note, report, evidence, checked, question, options}`. Terrarium ticks the checked requirements and hands off (or raises an Inbox question for `needs_user`). A missing block is re-asked once in the same session.
-- The CLI session id is stored per staff member per task (`cliSessions`), so a send-back resumes the same conversation.
-- A failed run (not installed, not signed in, no result) puts the task back in the queue and the error on the card; that staff member is skipped until you edit them or press Retry.
+- **Merge queue**, one task at a time, when a task reaches Done: commit leftovers → rebase onto the project's current branch → run `office.checkCommand` (Team → ⚙ Office, e.g. `npm test`) in the worktree → fast-forward → remove the worktree and branch. A rebase conflict (with the conflicting files), a failed check (with the output tail) or a failed fast-forward hands the task back to its builder (`from: "Merge queue"`). Git is always called with argument lists; only the check command runs through a shell.
 
 ## 13. Budgets, MCP server, hook bridge, remote access
 
 **Budgets** (plain code in the supervisor; no model calls)
-- A task's clock runs while it is `in_progress` and banks into `spentMin` when it leaves that status. Agents that report cost (Claude Code's `total_cost_usd`) add `task.spend` events: `task.spentUsd` and `state.spend = { day, usd }` (UTC day).
+- A task's clock runs while it is `in_progress` and banks into `spentMin` when it leaves that status. Native sessions add `task.spend` events with dsh token-meter estimates (`spentTokens`, `usd: 0`).
 - 80% of `budgetMin`: the agent is told to aim to hand off (once per task and budget). 100%: an Inbox `budget` item (+30 min / Split / Stop) and the agent is told to wrap up. Answers: `+N min` extends, `Stop` blocks the task, others are noted for the Advisor. Managers can extend with `terrarium_update_task budgetMin`.
-- Daily cap (`office.dailyBudgetUsd`): once today's spend reaches it, the runner starts nothing new and the Inbox gets one "Raise by $5 / Wait" item.
-- UI: a budget bar on cards (amber ≥ 80%, red ≥ 100%; hover for minutes and $), "$x / $cap today" on the office bar.
+- Daily cap (`office.dailyBudgetUsd`, API only): once today's dollar spend reaches it, the runner starts nothing new and the Inbox gets one "Raise by $5 / Wait" item. No current engine reports dollars.
+- UI: a budget bar on cards (amber ≥ 80%, red ≥ 100%; hover for minutes).
 
 **MCP server** (`lib/mcp.js`, served at `POST /mcp/<token>`): the same `terrarium_*` tools over MCP Streamable HTTP (JSON-RPC, JSON responses). Verified with the official `@modelcontextprotocol/client` 2.2.0 shipped in DeepSeek Harness.
-- Staff tokens (one per CLI run, revoked when it ends) act as that staff member: `staffId` is filled in and hidden; `terrarium_join` is hidden.
 - The office token (`<dataDir>/mcp-token`, stable) is for your own sessions: Team → 🔌 Connect agent shows `claude mcp add --transport http terrarium <url>`; the agent then calls `terrarium_join`.
-- Claude Code runs get `--mcp-config <file>` (token kept off the command line) and `--allowedTools mcp__terrarium`; Codex runs get `-c mcp_servers.terrarium.url=…`. CLI agents use the tools when available; the JSON result block remains the fallback and is ignored when they already handed off.
 - Browsers are refused on `/mcp` (any `Origin` → 403).
 
 **Hook bridge** (`lib/hook.mjs`, `POST /hook/<token>`)
-- Claude Code runs get `--settings <file>` hooking `PreToolUse` (Write/Edit/MultiEdit/NotebookEdit) and `PostToolUse` (all) to `node lib/hook.mjs`; the URL with the run's token comes in `TERRARIUM_HOOK_URL` (environment, not command line).
-- Every event is a heartbeat (≤ 1 per minute). A write outside the task's folder or scope is denied: the hook exits 2 and Claude Code shows the reason to the agent. If Terrarium is unreachable the hook allows (the diff check still applies).
+- Outside sessions install a config from `hooks/` hooking `PreToolUse` and `PostToolUse` to `node lib/hook.mjs`; the URL (office token + `?staff=`) comes in `TERRARIUM_HOOK_URL` (environment, not command line).
+- Every event is a heartbeat (≤ 1 per minute). A write outside the task's folder or scope is denied: the hook exits 2 and the agent sees the reason. If Terrarium is unreachable the hook allows (the diff check still applies).
 - **Hand-off diff check** (every engine): when a builder hands off a task with a worktree and a scope, the files changed against the project's branch (committed and uncommitted, untracked included) must be inside the scope, or the task goes back to them with the list.
 
 **Remote access** (for the phone app)
@@ -380,7 +370,7 @@ Office and people:
 - Flows: `PUT /api/flows` posts an order to the Advisor describing the change; new tasks follow the flows.
 - Competition losers: cancelled, worktree and branch removed (`removeWorktree`, git.js).
 - Handbook tidy: duplicates merged; near-duplicates (≥ 60% shared words) proposed to the Advisor.
-- Advisor rotation carries the last 12 user↔Advisor exchanges and the goal. CLI staff get a desk session (`deskSessionId`) that relays to them.
+- Advisor rotation carries the last 12 user↔Advisor exchanges and the goal.
 - Provider trouble: 429 / 5xx / timeouts back off 30 s → 60 s → 2 min, then the staff or role fallback model; with nothing available the task waits, retried every 5 min.
 
 Agents, hooks, API:
@@ -389,10 +379,10 @@ Agents, hooks, API:
 - Native sessions get their role's permission preset (`permissionPresets.set`).
 - Local models whose self-test says no tool calling work text-in, JSON-out through `runText` (one re-ask). The self-test runs when an engine starts and after a save.
 - Engines follow the work (`autoEngines`, office `autoEngines` toggle): start when staff on them have work; another heavy engine swaps in only when the loaded one is idle or the other queue has waited 10 min.
-- MCP tokens: staff token (`mcp-token`) with the staff tools only, acting only as people who joined through it and never joining as a manager; boss token (`mcp-boss-token`, `GET /api/mcp` → `bossUrl`) with every tool; run tokens of Advisors and Leads are boss tokens.
+- MCP tokens: staff token (`mcp-token`) with the staff tools only, acting only as people who joined through it and never joining as a manager; boss token (`mcp-boss-token`, `GET /api/mcp` → `bossUrl`) with every tool.
 - GitHub webhook: opened / reopened pull requests become review tasks (route Reviewer → Advisor).
 - MCP config import on first run (`lib/mcp-import.js`): Claude Code, project `.mcp.json` and Codex servers are offered in the Inbox (kind `mcp_import`) and written to dsh's MCP manager (entry `mcp`); secret env values become `${credential:NAME}`.
 - `terrarium run "<goal>"` with an Advisor is a team run: the goal goes to the Advisor, the run follows the goal bar and prints a report (`--json`).
 - All dsh calls go through `lib/dsh-compat.js`; peer dependencies are pinned to the installed build (cordis 4.1.0, schemastery 3.19.0, dsh-tools 0.2.2-rc.3). Snapshots from a newer schema are refused; older ones migrate through `MIGRATIONS`.
 
-UI (client.js): description, depends-on picker, comments, competitors, engine abilities and permissions on the staff card, P0 count, proposed and cancelled cards, remote pairing (`terrarium.port` / `terrarium.token`), copying settings between profiles, the full roles editor, drawing hand-off and loop arrows on the Team board, `waiting` / `off` states, custom engine arguments and health check.
+UI (client.js): description, depends-on picker, comments, competitors, engine and permissions on the staff card, P0 count, proposed and cancelled cards, remote pairing (`terrarium.port` / `terrarium.token`), copying settings between profiles, the full roles editor, drawing hand-off and loop arrows on the Team board, `waiting` / `off` states, custom engine arguments and health check.
