@@ -199,7 +199,7 @@ test('code tasks get a worktree; Done merges it into the project; a conflict goe
   assert.match(t2.summary, /merge rebase failed: conflicts in: a\.txt/)
 })
 
-test('supervisor: 80% heads-up, 100% asks the user once, the daily cap asks once and blocks new work', async () => {
+test('supervisor: 80% heads-up, 100% asks the user once; spend alone never asks', async () => {
   const { superviseActions } = host
   const { initialState } = await import('../lib/store.js')
   const now = Date.UTC(2026, 10, 24, 12)
@@ -212,11 +212,7 @@ test('supervisor: 80% heads-up, 100% asks the user once, the daily cap asks once
   s.inbox['I-1'] = { ...over[0][1], id: 'I-1' }
   assert.equal(superviseActions(s, now).length, 0, 'not asked twice')
   s.spend = { day: '2026-11-24', usd: 10 }
-  const cap = superviseActions(s, now).filter(([k]) => k === 'inbox.added')
-  assert.equal(cap.length, 1)
-  assert.match(cap[0][1].text, /daily cap/)
-  const { dailyCapReached } = await import('../lib/dispatcher.js')
-  assert.ok(dailyCapReached(s, now))
+  assert.equal(superviseActions(s, now).length, 0, 'there is no daily cap')
 })
 
 test('a builder\'s changes outside the task scope fail the hand-off (diff check, any engine)', async (t) => {

@@ -15,7 +15,7 @@ export function seed() {
 	});
 	return {
 		rev: 1,
-		office: { name: "Lobby office", stopped: false, gate: "on", dailyBudgetUsd: 10 },
+		office: { name: "Lobby office", stopped: false, gate: "on" },
 		goal: { title: "Lobby v1", taskIds: ["T-1", "T-2", "T-3", "T-4", "T-5"] },
 		staff: {
 			"S-1": { id: "S-1", name: "Advisor", role: "Advisor", model: "deepseek/deepseek-v4-pro", status: "idle", paused: false },

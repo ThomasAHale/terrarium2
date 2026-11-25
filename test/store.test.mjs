@@ -225,7 +225,7 @@ test('budgets: the clock banks minutes when work stops, spend adds up per task a
   assert.equal(s.tasks['T-1'].spentUsd, 0.75)
   assert.deepEqual(s.spend, { day: '2026-11-24', usd: 0.75 })
   assert.equal(s.tasks['T-1'].budgetMin, 60)
-  assert.equal(s.office.dailyBudgetUsd, 15)
+  assert.equal(s.office.dailyBudgetUsd, undefined, 'an old daily-cap answer changes nothing')
   const next = run([at('task.spend', { id: 'T-1', usd: 1 }, day), at('task.spend', { id: 'T-1', usd: 2 }, day + 86_400_000)])
   assert.deepEqual(next.spend, { day: '2026-11-25', usd: 2 }, 'a new day starts from zero')
 })

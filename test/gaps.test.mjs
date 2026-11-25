@@ -137,7 +137,7 @@ test('terrarium_create_task waitFor delegates: the caller\'s task waits for the 
   assert.match(await tool.terrarium_create_task({ staffId: adv, title: 'Plain', waitFor: 'false' }), /^created T-3 \(ready\)$/)
 })
 
-test('sign-off gate: on proposes everything, over_budget only P0 or past 80% of the cap, off nothing', async (t) => {
+test('sign-off gate: on proposes everything, off nothing', async (t) => {
   const { tool, store, hire } = await boot(t)
   const adv = await hire('Advisor', 'Advisor')
   const mk = async (title, priority = 2) => /\((\w+)\)/.exec(await tool.terrarium_create_task({ staffId: adv, title, priority }))[1]
@@ -146,13 +146,6 @@ test('sign-off gate: on proposes everything, over_budget only P0 or past 80% of 
   assert.equal(Object.values(store.state.inbox).filter(i => i.kind === 'signoff').length, 1)
   store.append('office.set', { gate: 'off' }, 'user')
   assert.equal(await mk('off', 0), 'ready', 'off: even P0 goes straight through')
-  store.append('office.set', { gate: 'over_budget', dailyBudgetUsd: 10 }, 'user')
-  assert.equal(await mk('ob p2'), 'ready')
-  assert.equal(await mk('ob p0', 0), 'proposed')
-  store.append('task.spend', { id: 'T-1', usd: 7 }, 'system')
-  assert.equal(await mk('ob 70%'), 'ready', 'under 80% of the cap')
-  store.append('task.spend', { id: 'T-1', usd: 1.5 }, 'system')
-  assert.equal(await mk('ob 85%'), 'proposed', 'spend passed 80% of the cap')
 })
 
 // ---- 3. capacity ----
@@ -332,25 +325,6 @@ test('local engines: a second engine is refused unless both allow running togeth
   assert.equal((await api('POST', '/api/models/A/stop')).status, 200)
   assert.equal((await api('GET', '/api/models/status')).json.A.running, false)
   assert.ok(existsSync(join(dir, 'models.json')))
-})
-
-test('self-test: reports whether the engine called the tool, and stores toolCalling on the profile', async (t) => {
-  const srv = await fakeModelServer(t)
-  const { api } = await boot(t, { withApi: true })
-  await api('PUT', '/api/models', { profiles: [idleEngine('A', srv.port)] })
-  const early = await api('POST', '/api/models/A/selftest')
-  assert.equal(early.status, 400)
-  assert.match(early.json.error, /not running/)
-  assert.equal((await api('POST', '/api/models/Nope/selftest')).status, 404)
-  await api('POST', '/api/models/A/start')
-  const yes = await api('POST', '/api/models/A/selftest')
-  assert.deepEqual(yes.json, { toolCalling: true, detail: 'called get_weather' })
-  assert.equal(srv.lastBody.tools[0].function.name, 'get_weather')
-  assert.equal((await api('GET', '/api/models')).json.profiles[0].toolCalling, true)
-  srv.callTools = false
-  const no = await api('POST', '/api/models/A/selftest')
-  assert.deepEqual(no.json, { toolCalling: false, detail: 'answered without calling the tool' })
-  assert.equal((await api('GET', '/api/models')).json.profiles[0].toolCalling, false)
 })
 
 test('a changed setting restarts a running engine only once nobody is working on it', async (t) => {

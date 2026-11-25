@@ -296,7 +296,6 @@ Event-driven, not polling. It wakes on task created, task ready, hand-off, perso
 - A person that is away for 10 minutes has their tasks returned to the queue, with history, progress notes and worktree intact.
 - **Escalation ladder** for a task that keeps failing: after 2 send-backs it goes to a stronger model or a different person; after 3 the Advisor must split, re-scope or cancel it; after that it becomes `needs user`. Loops drawn on the Team board carry a maximum number of rounds and follow the same ladder.
 - **Provider trouble**: each role has a fallback model. Rate limits and outages back off, then switch to the fallback; if nothing is available, the task waits without burning retries.
-- **Daily cap**: when the office's daily budget is reached, dispatch pauses (running steps finish and save) and the Inbox gets one approval request.
 - Scope waits are checked for deadlock (A waits on B, B on A); the lower-priority task backs off.
 - Spend is tracked per task, per person and per office per day: provider-reported usage where available, dsh token meter otherwise (marked as an estimate).
 
@@ -338,7 +337,6 @@ A task with `competitors: 3` runs 3 people (ideally different models) in separat
 | Engine | How it runs | Follow-ups |
 |---|---|---|
 | Native, on DeepSeek, API or local model | Its own dsh session with Terrarium tools | Yes, multi-turn, cold-resumable |
-| Native, local model without tool calling | Text brief in, JSON result block out (one re-ask) | One run per task |
 | Outside sessions | A user-opened Claude Code / Codex / Oh My Pi session that connects to the **Terrarium MCP server** and joins as staff | They call `next_task`, `hand_off`, `ask`, `add_note` |
 
 **Same brief, same result for every engine.**
@@ -364,7 +362,6 @@ Testers and reviewers default to a different model from the builder when one is 
 | Port | `8080` (auto if blank) |
 | Parallel slots | how many agents may use it at once (default 1) |
 | Context size | tokens; briefs and compaction are sized to it |
-| Tool calling | yes / no, checked with a one-call self-test when the profile is saved; "no" limits the model to text-in, JSON-out tasks |
 | Settings | list, see below |
 
 Engine presets:
@@ -470,8 +467,8 @@ On 2026-11-23, a test client plugin registered a left-sidebar page (`sidebar.pan
 | M1 Office core | Office store (events + projection), tasks/roles/staff, Board page with New task, dispatcher with priorities, dispatch journal + restart reconcile, progress notes, native agents, Advisor on digests | User creates 5 tasks by hand with priorities. 3 native agents build → test → review them in priority order. A Host restart resumes |
 | M2 Hand-offs | Routes, send-back to same person, delegate, ask/escalate, scope and route rules, worktrees, merge queue with checks, escalation ladder | A failed test returns to its builder, gets fixed, passes and merges with no user help |
 | M3 Outside agents | Hook bridge, Terrarium MCP server | A user-opened session joins via MCP and works tasks alongside native ones |
-| M4 Models | API providers page, local model profiles + Add setting, slots, tool-calling self-test, per-role models + fallback, model-swap batching | A spec-decoding Variable setting saves, the engine restarts with it, and slots are respected |
-| M5 Long runs | Supervisor, budgets + daily cap, provider limits, Advisor session rotation, goal re-checks, sign-off gate, P0 pre-emption, competitions, handbook tidy-up, stand-ups | 8-hour unattended run on a real project: no lost work, main never left broken, a killed Host resumes mid-run, budget report produced |
+| M4 Models | API providers page, local model profiles + Add setting, slots, per-role models + fallback, model-swap batching | A spec-decoding Variable setting saves, the engine restarts with it, and slots are respected |
+| M5 Long runs | Supervisor, budgets, provider limits, Advisor session rotation, goal re-checks, sign-off gate, P0 pre-emption, competitions, handbook tidy-up, stand-ups | 8-hour unattended run on a real project: no lost work, main never left broken, a killed Host resumes mid-run, budget report produced |
 | M6 Polish | Team workflow board (drag to reorganise), progress bar, Inbox, Desk tab, office bar, phone, CLI, SDK/ACP | User runs the office from the desktop app and phone |
 
 ## 11. Risks

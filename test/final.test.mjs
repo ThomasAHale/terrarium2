@@ -77,29 +77,15 @@ test('orders: managers give them, native staff get them now or after their turn,
   assert.doesNotMatch(brief(store.state, 'T-1', 'S-1'), /ORDERS/)
 })
 
-test('STOP aborts a text-model run and keeps the task with them; native turns are cancelled', async (t) => {
+test('STOP cancels the turns of agents that are working', async (t) => {
   const store = office(t)
   const controller = fakeController()
-  const { providerIdOf } = await import('../lib/runner.js')
-  const profile = { kind: 'local', name: 'tiny', engine: 'llama.cpp', file: 'x.gguf', toolCalling: false }
-  let aborted = false
-  const runText = (_name, _messages, o) => new Promise((resolve) => {
-    o.signal.addEventListener('abort', () => { aborted = true; resolve({ text: '' }) })
-  })
-  const runner = createRunner({ store, controller, debounceMs: 0, getProfiles: () => [profile], runText })
+  const runner = createRunner({ store, controller, debounceMs: 0, getProfiles: () => [] })
   t.after(() => runner.dispose())
-  store.append('staff.hired', { id: 'S-1', name: 'Tiny', role: 'Coder', model: `${providerIdOf(profile)}/tiny` }, 'user')
   store.append('staff.hired', { id: 'S-2', name: 'Native', role: 'Tester', model: 'p/m' }, 'user')
   await runner.send('S-2', 'testing')
-  store.append('task.created', { id: 'T-1', title: 'x', role: 'Coder' }, 'user')
-  await wait()
-  assert.equal(store.state.tasks['T-1'].status, 'in_progress')
   store.append('office.stop', {}, 'user')
   await wait()
-  assert.ok(aborted)
-  assert.equal(store.state.tasks['T-1'].status, 'ready')
-  assert.equal(store.state.tasks['T-1'].assignee, 'S-1', 'kept: they start it again after Resume')
-  assert.equal(store.state.staff['S-1'].runError ?? '', '', 'a stop is not an error')
   assert.deepEqual(controller.of('cancel'), [{ sessionId: store.state.staff['S-2'].sessionId }])
 })
 test('restart reconcile: agents holding work are told to continue', async (t) => {
@@ -225,23 +211,3 @@ test('rate limits back off before the fallback; a good turn clears the error', a
   assert.ok(controller.of('prompt').length >= 1)
 })
 
-test('a local model without tool calling works text-in, JSON-out, with one re-ask', async (t) => {
-  const store = office(t)
-  const controller = fakeController()
-  const { providerIdOf } = await import('../lib/runner.js')
-  const profile = { kind: 'local', name: 'tiny', engine: 'llama.cpp', file: 'x.gguf', toolCalling: false }
-  const seen = []
-  const runText = async (name, messages) => {
-    seen.push({ name, n: messages.length })
-    return { text: messages.length === 1 ? 'I did it.' : '```json\n{"result": "done", "note": "built it", "report": "r"}\n```' }
-  }
-  const runner = createRunner({ store, controller, debounceMs: 0, getProfiles: () => [profile], runText })
-  t.after(() => runner.dispose())
-  store.append('staff.hired', { id: 'S-1', name: 'C', role: 'Coder', model: `${providerIdOf(profile)}/tiny` }, 'user')
-  store.append('task.created', { id: 'T-1', title: 'x', role: 'Coder' }, 'user')
-  await wait(120)
-  assert.deepEqual(seen, [{ name: 'tiny', n: 1 }, { name: 'tiny', n: 3 }], 'asked once more with the conversation')
-  assert.equal(store.state.tasks['T-1'].stage, 1)
-  assert.equal(store.state.tasks['T-1'].summary, 'built it')
-  assert.equal(controller.of('prompt').length, 0, 'no dsh session for a text-only model')
-})

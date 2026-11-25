@@ -41,7 +41,7 @@ State:
 
 ```js
 {
-  office: { name: '', stopped: false, gate: 'on' /* on|off|over_budget */, dailyBudgetUsd: 10 },
+  office: { name: '', stopped: false, gate: 'on' /* on|off */ },
   goal: null | { title, taskIds: [] },
   staff: { [id]: { id, name, role, engine, model, capacity: 1, reportsTo: null, status: 'idle' /* working|idle|waiting|away|off */, lastSeen: ts, paused: false } },
   roles: { [name]: { name, description, canTake: ['build'] /* stages */, permission: 'workspace-write', model: '', reportsTo: 'Advisor' } },
@@ -268,7 +268,7 @@ Hand-written bundle in the module-loader shape (copy the wrapper from `~/.dsh/pl
 
 - **Routes follow the role** (`rules.routeFor`): Coder → Tester → Advisor, Builder → Tester → Advisor, Researcher → Advisor, General → Advisor, Tester → Advisor, Reviewer → Advisor. `route` and `assignee` are accepted on create. A Reviewer may take the final Advisor stage.
 - **The user can act as a stage**: `POST /api/tasks/:id/handoff {result: done|passed|failed, note}`. The task panel has Pass stage / Sign off, Send back, Assign, Cancel / Reopen.
-- **Office settings**: `PATCH /api/office {gate, name, dailyBudgetUsd}`; the Inbox header sets the sign-off gate. The Board banner sets or hides the goal (`PUT /api/goal`).
+- **Office settings**: `PATCH /api/office {gate, name}`; the Inbox header sets the sign-off gate. The Board banner sets or hides the goal (`PUT /api/goal`).
 - **Sign-off replies**: only `approve` / `reject` decide; any other answer is logged as a comment and the item stays open. Answering a system escalation with `retry` resets `attempts`.
 - **Escalations** are de-duplicated against open inbox items (survives restarts). **Capacity**: `terrarium_next_task` refuses a second task while one is in progress and returns the current brief.
 - `reportsTo` is always a staff id (new staff report to the first Advisor, if any). `staff.left` also frees sent-back (`ready`) tasks assigned to them.
@@ -301,7 +301,6 @@ Hand-written bundle in the module-loader shape (copy the wrapper from `~/.dsh/pl
 **Budgets** (plain code in the supervisor; no model calls)
 - A task's clock runs while it is `in_progress` and banks into `spentMin` when it leaves that status. Native sessions add `task.spend` events with dsh token-meter estimates (`spentTokens`, `usd: 0`).
 - 80% of `budgetMin`: the agent is told to aim to hand off (once per task and budget). 100%: an Inbox `budget` item (+30 min / Split / Stop) and the agent is told to wrap up. Answers: `+N min` extends, `Stop` blocks the task, others are noted for the Advisor. Managers can extend with `terrarium_update_task budgetMin`.
-- Daily cap (`office.dailyBudgetUsd`, API only): once today's dollar spend reaches it, the runner starts nothing new and the Inbox gets one "Raise by $5 / Wait" item. No current engine reports dollars.
 - UI: a budget bar on cards (amber ≥ 80%, red ≥ 100%; hover for minutes).
 
 **MCP server** (`lib/mcp.js`, served at `POST /mcp/<token>`): the same `terrarium_*` tools over MCP Streamable HTTP (JSON-RPC, JSON responses). Verified with the official `@modelcontextprotocol/client` 2.2.0 shipped in DeepSeek Harness.
@@ -345,8 +344,8 @@ State / API additions:
 - Roles: `PUT /api/roles/:name { description, canTake, permission, model, reportsTo }` (create or edit), `DELETE /api/roles/:name` (refused while staff hold it).
 - Staff `capacity` (1–5) via `PATCH /api/staff/:id`.
 - Office: `PATCH /api/office` also takes `providerLimit` (max staff running at once per provider, default 4).
-- Local model profiles: `allowTogether` (boolean; may run alongside another local engine), `toolCalling` (true/false/undefined, set by the self-test).
-- `GET /api/models/status` → `{ [name]: { running, healthy, port } }`; `POST /api/models/:name/selftest` → `{ toolCalling, detail }` (engine must be running).
+- Local model profiles: `allowTogether` (boolean; may run alongside another local engine).
+- `GET /api/models/status` → `{ [name]: { running, healthy, port } }`.
 - `POST /api/tasks/:id/procedure` → asks the Advisor to turn that finished task into a reusable procedure (handbook note or new role).
 - `POST /api/webhook/github` (header `x-hub-signature-256`, secret in `<dataDir>/webhook-secret`): an opened issue becomes a task.
 - `GET /api/state` now also carries `messages` to and from `user` (the ACP bridge listens for these); `lib/sdk.js` and `python/terrarium.py` wrap the same routes (`office.status`, `task.create`, `task.update`, `advisor.send`, `stop`, `resume`); `bin/terrarium-acp.mjs` is an ACP agent on stdio that talks to the Advisor.
@@ -377,7 +376,6 @@ Agents, hooks, API:
 - One activity stream (`activity()` in host.js) for hooks (`/hook/<token>[?staff=S-n]`), Oh My Pi and native dsh `tools/pre-execute`: heartbeat, `GET /api/activity`, writes denied outside the task's worktree or scope, the same tool + arguments 5× → nudge, 8× → interrupt + requeue.
 - Claude Code hooks also on `SessionStart` and `Stop`; shipped configs in `hooks/` (Claude Code, Codex, Oh My Pi).
 - Native sessions get their role's permission preset (`permissionPresets.set`).
-- Local models whose self-test says no tool calling work text-in, JSON-out through `runText` (one re-ask). The self-test runs when an engine starts and after a save.
 - Engines follow the work (`autoEngines`, office `autoEngines` toggle): start when staff on them have work; another heavy engine swaps in only when the loaded one is idle or the other queue has waited 10 min.
 - MCP tokens: staff token (`mcp-token`) with the staff tools only, acting only as people who joined through it and never joining as a manager; boss token (`mcp-boss-token`, `GET /api/mcp` → `bossUrl`) with every tool.
 - GitHub webhook: opened / reopened pull requests become review tasks (route Reviewer → Advisor).

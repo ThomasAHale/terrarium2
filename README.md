@@ -33,7 +33,7 @@ Open the **Models** page and add entries of two kinds:
 
 | Kind | What it is |
 |---|---|
-| Local | llama.cpp, vLLM, Ollama, strata or a custom server Terrarium starts, health-checks and stops. It is self-tested for tool calling when it starts; models without tool calling work text-in, JSON-out. Engines start on their own when staff on them have work (Office settings can turn that off) |
+| Local | llama.cpp, vLLM, Ollama, strata or a custom server Terrarium starts, health-checks and stops. Engines start on their own when staff on them have work (Office settings can turn that off) |
 | API | OpenAI, Anthropic, Gemini or any OpenAI-compatible endpoint |
 
 API keys are never written to Terrarium files. Enter a key in the UI and it is saved as a **Windows user environment variable** (the entry stores only the variable name, for example `OPENAI_API_KEY`). Staff pick a model from a dropdown.
