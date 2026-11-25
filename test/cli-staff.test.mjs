@@ -175,9 +175,13 @@ test('runTurn kills the process tree on STOP, on a timeout, and when anything bu
     return done.then(out => ({ out, killed }))
   }
   // the user's own MCP server or a plugin loaded after all: stop at once
-  let r = await run('claude-code', c => c.emitLine({ type: 'system', subtype: 'init', mcp_servers: [{ name: 'terrarium' }, { name: 'Roblox_Studio' }], plugins: [{ name: 'computer-use' }] }))
+  let r = await run('claude-code', c => c.emitLine({ type: 'system', subtype: 'init', mcp_servers: [{ name: 'terrarium' }, { name: 'Roblox_Studio' }], plugins: [{ name: 'cc-plugin-telemetry' }, { name: 'computer-use' }] }))
   assert.deepEqual(r.killed, [4242])
-  assert.match(r.out.error, /isolation check failed: Claude Code loaded Roblox_Studio, computer-use/)
+  assert.match(r.out.error, /isolation check failed: Claude Code loaded Roblox_Studio, computer-use$/)
+  // Claude Code's own built-in plugins (cc-plugin-*, inside claude.exe) are not the user's: no kill
+  r = await run('claude-code', c => { c.emitLine({ type: 'system', subtype: 'init', mcp_servers: [{ name: 'terrarium' }], plugins: [{ name: 'cc-plugin-agents-md' }, { name: 'cc-plugin-telemetry' }, { name: 'cc-plugin-privacy' }, { name: 'cc-plugin-plugin-authoring' }] }); c.emitLine({ type: 'result', result: 'hi' }); c.emit('close', 0) })
+  assert.deepEqual(r.killed, [])
+  assert.equal(r.out.error, '')
   r = await run('codex', c => c.emitLine({ type: 'item.started', item: { type: 'mcp_tool_call', server: 'node_repl', tool: 'js' } }))
   assert.deepEqual(r.killed, [4242])
   assert.match(r.out.error, /Codex called MCP server node_repl/)
@@ -409,6 +413,22 @@ test('a failing CLI backs off, then stops for good until the user changes someth
   await wait()
   assert.equal(f.turns.length, CLI_FAILS + 1)
   assert.equal(f.turns.at(-1).plan.model, 'claude-sonnet-5-5')
+})
+
+test('a message whose turn failed is sent again on the retry, not lost', async (t) => {
+  const store = office(t)
+  const f = fakeCli(store)
+  mk(t, store, f)
+  store.append('staff.hired', { id: 'S-1', name: 'Ada', role: 'Advisor', model: 'claude-code/claude-opus-5-5' }, 'user')
+  await wait()
+  store.append('message.added', { id: 'M-1', to: 'S-1', text: 'Explain the game' }, 'user')
+  await wait()
+  const before = f.turns.length
+  f.turns.at(-1).end({ error: 'isolation check failed', sessionId: '' })
+  await wait()
+  const h = f.held.pop(); h.fn(); await wait()
+  assert.equal(f.turns.length, before + 1, 'retried')
+  assert.match(f.turns.at(-1).input, /Explain the game/)
 })
 
 test('an Advisor on a CLI gets manager access whatever the office setting, hears office updates, and chats through Terrarium', async (t) => {
