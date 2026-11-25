@@ -174,7 +174,7 @@ test('ACP staff run through the runner like the other CLIs', async (t) => {
   assert.equal(calls[0].command, 'grok agent stdio')
   assert.equal(calls[0].write, true)
   assert.equal(store.state.tasks['T-1'].summary, 'via grok')
-  assert.equal(store.state.staff['S-1'].cliSessions['T-1'], 'acp-1')
+  assert.equal(store.state.staff['S-1'].cliSessions['T-1'], 'acp:acp-1')
 })
 
 test('escalation: after 2 send-backs another person in the role takes the task over', async () => {
@@ -233,7 +233,7 @@ test('rate limits back off before the fallback; a good turn clears the error', a
   const controller = fakeController()
   let calls = 0
   controller.selectModel = async () => { calls++; if (calls === 1) throw new Error('429 rate limit exceeded') }
-  const timers = { setTimeout: (fn, ms) => { if (ms >= 30_000) { timers.later = fn; return 0 } return setTimeout(fn, ms) }, clearTimeout }
+  const timers = { setTimeout: (fn, ms) => { if (ms === 30_000) { timers.later = fn; return 0 } if (ms > 30_000) return 0; return setTimeout(fn, ms) }, clearTimeout }
   const runner = createRunner({ store, controller, debounceMs: 0, timers })
   t.after(() => runner.dispose())
   store.append('staff.hired', { id: 'S-1', name: 'C', role: 'Coder', model: 'p/m', fallbackModel: 'q/m' }, 'user')

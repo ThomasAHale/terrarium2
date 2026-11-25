@@ -74,7 +74,7 @@ test('a Claude Code staff member is claimed for, runs in the task folder, and it
   assert.equal(t1.requirements[0].done, true)
   assert.equal(t1.stage, 1, 'handed on to the Tester stage')
   assert.equal(t1.summary, 'slot held')
-  assert.equal(store.state.staff['S-1'].cliSessions['T-1'], 'sess-1')
+  assert.equal(store.state.staff['S-1'].cliSessions['T-1'], 'claude-code:sess-1')
   assert.equal(store.state.staff['S-1'].status, 'idle')
 })
 
@@ -206,4 +206,35 @@ test('Claude Code runs on the user login: an ANTHROPIC_API_KEY in the environmen
   assert.ok(!('ANTHROPIC_API_KEY' in cliEnv('claude-code', { ANTHROPIC_API_KEY: 'k', PATH: 'p' })))
   assert.equal(cliEnv('claude-code', { ANTHROPIC_API_KEY: 'k' , TERRARIUM_CLAUDE_USE_API_KEY: '1' }).ANTHROPIC_API_KEY, 'k')
   assert.equal(cliEnv('codex', { ANTHROPIC_API_KEY: 'k' }).ANTHROPIC_API_KEY, 'k')
+})
+
+test('unsticking: another CLI\'s session is not resumed, a vanished one restarts fresh, old errors retry, a new model clears them', async (t) => {
+  const store = office(t)
+  const runs = []
+  const runAgent = async (agent, o) => {
+    const args = o.args('')
+    runs.push(args.join(' '))
+    if (args.includes('--resume')) return { code: 1, stderr: '', lastMessage: '', stdout: JSON.stringify({ is_error: true, result: 'No conversation found with session ID: gone' }) }
+    return reply({ result: 'done', note: 'ok', report: 'r' }, 'fresh-1')
+  }
+  const runner = createRunner({ store, controller: {}, debounceMs: 0, getProfiles: () => [], prepareTask: async () => 'C:/tw/x', runAgent })
+  t.after(() => runner.dispose())
+  // T-1 has a codex thread saved, T-2 a claude session that no longer exists
+  store.append('staff.hired', { id: 'S-1', name: 'C', role: 'Coder', model: 'agent/claude-code:default', cliSessions: { 'T-1': 'codex:th-1', 'T-2': 'claude-code:gone' } }, 'user')
+  store.append('task.created', { id: 'T-1', title: 'a', role: 'Coder', route: ['Coder'] }, 'user')
+  await wait(120)
+  assert.ok(!runs[0].includes('--resume'), 'a codex thread is never handed to claude')
+  assert.equal(store.state.tasks['T-1'].status, 'done')
+  store.append('task.created', { id: 'T-2', title: 'b', role: 'Coder', route: ['Coder'] }, 'user')
+  await wait(150)
+  assert.equal(store.state.tasks['T-2'].status, 'done', 'the missing session was dropped and the task ran fresh')
+  assert.match(runs.join('\n'), /--resume gone/)
+  // an error from long ago is retried; a model change clears an error at once
+  store.append('staff.updated', { id: 'S-1', runError: 'old failure', runErrorAt: Date.now() - 11 * 60_000 }, 'system')
+  store.append('task.created', { id: 'T-3', title: 'c', role: 'Coder', route: ['Coder'] }, 'user')
+  await wait(120)
+  assert.equal(store.state.tasks['T-3'].status, 'done')
+  store.append('staff.updated', { id: 'S-1', runError: 'x', runErrorAt: Date.now() }, 'system')
+  store.append('staff.updated', { id: 'S-1', model: 'agent/codex:gpt-6.2-sol' }, 'user')
+  assert.equal(store.state.staff['S-1'].runError, '')
 })
