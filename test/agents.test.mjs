@@ -200,3 +200,10 @@ test('staff on agent/codex:<model> or agent/claude-code:default run that CLI wit
   assert.ok(claude && !claude.args.includes('--model'), 'default means Claude Code picks its own model')
   assert.deepEqual([store.state.tasks['T-1'].status, store.state.tasks['T-2'].status], ['done', 'done'])
 })
+
+test('Claude Code runs on the user login: an ANTHROPIC_API_KEY in the environment is left out (unless asked to keep it)', async () => {
+  const { cliEnv } = await import('../lib/agents.js')
+  assert.ok(!('ANTHROPIC_API_KEY' in cliEnv('claude-code', { ANTHROPIC_API_KEY: 'k', PATH: 'p' })))
+  assert.equal(cliEnv('claude-code', { ANTHROPIC_API_KEY: 'k' , TERRARIUM_CLAUDE_USE_API_KEY: '1' }).ANTHROPIC_API_KEY, 'k')
+  assert.equal(cliEnv('codex', { ANTHROPIC_API_KEY: 'k' }).ANTHROPIC_API_KEY, 'k')
+})
