@@ -60,7 +60,8 @@ test('isolation: argv, env and written config name only Terrarium\'s MCP server 
   const x = plan('codex', 'write')
   assert.equal(x.env.CODEX_HOME, 'D:\\office\\cli\\S-1\\codex-home', 'its own CODEX_HOME, never ~/.codex')
   const toml = Object.fromEntries(x.files)['D:\\office\\cli\\S-1\\codex-home\\config.toml']
-  assert.deepEqual(toml.match(/^\[.+\]$/gm), ['[mcp_servers.terrarium]'], 'one table: Terrarium\'s server')
+  assert.deepEqual(toml.match(/^\[.+\]$/gm), ['[features]', '[mcp_servers.terrarium]'], 'Terrarium\'s server, and Codex\'s own outside-reaching features turned off')
+  for (const f of ['apps', 'computer_use', 'browser_use', 'plugins', 'multi_agent']) assert.match(toml, new RegExp(`^${f} = false$`, 'm'))
   assert.match(toml, /url = "http:\/\/127\.0\.0\.1:47900\/mcp\/tok"/)
   // the only thing taken from the user's Codex home is the login file
   assert.deepEqual(x.link, { from: 'C:\\Users\\me\\.codex\\auth.json', to: 'D:\\office\\cli\\S-1\\codex-home\\auth.json' })
@@ -349,12 +350,16 @@ test('at most cliLimit CLI processes run at once, across both CLIs; the next sta
   assert.equal(f.turns.length, 3)
   assert.equal(f.turns.filter(x => !x.killed).length - 1, 2, 'still two running')
 
-  // an order for someone who has to wait for a slot is delivered when one frees up
-  store.append('office.set', { cliLimit: 1 }, 'user')
+  // the Advisor is not held back by the cap: the user's message starts its turn while workers fill it
   store.append('staff.hired', { id: 'S-9', name: 'Ada', role: 'Advisor', model: 'claude-code/claude-opus-5-5' }, 'user')
-  store.append('order.added', { id: 'O-1', to: 'S-9', text: 'report in' }, 'user')
   await wait()
-  assert.ok(!f.turns.some(x => x.plan.dir.endsWith('S-9')), 'over the cap: waits')
+  for (const x of f.turns.filter(x => x.plan.dir.endsWith('S-9'))) x.end() // its first turn ends
+  await wait()
+  store.append('message.added', { id: 'M-1', to: 'S-9', text: 'Why is nobody working?' }, 'user')
+  await wait()
+  const adv = f.turns.filter(x => x.plan.dir.endsWith('S-9'))
+  assert.ok(adv.some(x => /Why is nobody working/.test(x.input)), 'the Advisor answers even with the worker cap full')
+  assert.equal(f.turns.filter(x => !x.killed && !x.plan.dir.endsWith('S-9')).length - 1, 2, 'workers still capped at two')
 })
 
 test('STOP kills every running CLI and keeps the task with its owner; Resume continues the same session', async (t) => {
