@@ -77,17 +77,18 @@ test('orders: managers give them, native staff get them now or after their turn,
   assert.doesNotMatch(brief(store.state, 'T-1', 'S-1'), /ORDERS/)
 })
 
-test('STOP kills a running CLI agent and keeps the task with them; native turns are cancelled', async (t) => {
+test('STOP aborts a text-model run and keeps the task with them; native turns are cancelled', async (t) => {
   const store = office(t)
   const controller = fakeController()
+  const { providerIdOf } = await import('../lib/runner.js')
+  const profile = { kind: 'local', name: 'tiny', engine: 'llama.cpp', file: 'x.gguf', toolCalling: false }
   let aborted = false
-  const runAgent = (agent, o) => new Promise((resolve) => {
-    o.signal.addEventListener('abort', () => { aborted = true; resolve({ code: -1, stdout: '', stderr: '[stopped]', lastMessage: '' }) })
+  const runText = (_name, _messages, o) => new Promise((resolve) => {
+    o.signal.addEventListener('abort', () => { aborted = true; resolve({ text: '' }) })
   })
-  const profiles = [{ kind: 'agent', name: 'cc', agent: 'claude-code' }]
-  const runner = createRunner({ store, controller, debounceMs: 0, getProfiles: () => profiles, runAgent })
+  const runner = createRunner({ store, controller, debounceMs: 0, getProfiles: () => [profile], runText })
   t.after(() => runner.dispose())
-  store.append('staff.hired', { id: 'S-1', name: 'Claude', role: 'Coder', model: 'agent/cc' }, 'user')
+  store.append('staff.hired', { id: 'S-1', name: 'Tiny', role: 'Coder', model: `${providerIdOf(profile)}/tiny` }, 'user')
   store.append('staff.hired', { id: 'S-2', name: 'Native', role: 'Tester', model: 'p/m' }, 'user')
   await runner.send('S-2', 'testing')
   store.append('task.created', { id: 'T-1', title: 'x', role: 'Coder' }, 'user')
@@ -97,29 +98,22 @@ test('STOP kills a running CLI agent and keeps the task with them; native turns 
   await wait()
   assert.ok(aborted)
   assert.equal(store.state.tasks['T-1'].status, 'ready')
-  assert.equal(store.state.tasks['T-1'].assignee, 'S-1', 'kept: they resume the same session after Resume')
+  assert.equal(store.state.tasks['T-1'].assignee, 'S-1', 'kept: they start it again after Resume')
   assert.equal(store.state.staff['S-1'].runError ?? '', '', 'a stop is not an error')
   assert.deepEqual(controller.of('cancel'), [{ sessionId: store.state.staff['S-2'].sessionId }])
 })
-
-test('restart reconcile: CLI work goes back to its owner, native agents are told to continue', async (t) => {
+test('restart reconcile: agents holding work are told to continue', async (t) => {
   const store = office(t)
   const controller = fakeController()
-  store.append('staff.hired', { id: 'S-1', name: 'Claude', role: 'Coder', model: 'agent/cc' }, 'user')
   store.append('staff.hired', { id: 'S-2', name: 'Native', role: 'Coder', model: 'p/m' }, 'user')
-  store.append('task.created', { id: 'T-1', title: 'cli', role: 'Coder', scope: ['a/**'] }, 'user')
-  store.append('task.claimed', { id: 'T-1', staffId: 'S-1' }, 'S-1')
   store.append('task.created', { id: 'T-2', title: 'native', role: 'Coder', scope: ['b/**'] }, 'user')
   store.append('task.claimed', { id: 'T-2', staffId: 'S-2' }, 'S-2')
   const runner = createRunner({ store, controller, debounceMs: 1e6, getProfiles: () => [] })
   t.after(() => runner.dispose())
   runner.reconcile()
   await wait()
-  assert.equal(store.state.tasks['T-1'].status, 'ready')
-  assert.equal(store.state.tasks['T-1'].assignee, 'S-1')
   assert.match(controller.of('prompt')[0].content[0].text, /Terrarium restarted\. Continue T-2/)
 })
-
 test('a failed start switches to the fallback model once, then reports', async (t) => {
   const store = office(t)
   const controller = fakeController()
@@ -159,22 +153,6 @@ test('Advisor routines: daily stand-up request, goal check every 10 done tasks, 
   await wait()
   assert.notEqual(store.state.staff['S-1'].sessionId, before)
   assert.match(controller.of('prompt').at(-1).content[0].text, /taking over as Advisor.*Last stand-up: all good/s)
-})
-
-test('ACP staff run through the runner like the other CLIs', async (t) => {
-  const store = office(t)
-  const calls = []
-  const runAcpAgent = async (o) => { calls.push(o); return { code: 0, sessionId: 'acp-1', stderr: '', text: 'ok\n```json\n{"result":"done","note":"via grok"}\n```' } }
-  const profiles = [{ kind: 'agent', name: 'grok', agent: 'acp', command: 'grok agent stdio' }]
-  const runner = createRunner({ store, controller: {}, debounceMs: 0, getProfiles: () => profiles, runAcpAgent })
-  t.after(() => runner.dispose())
-  store.append('staff.hired', { id: 'S-1', name: 'Grok', role: 'Coder', model: 'agent/grok' }, 'user')
-  store.append('task.created', { id: 'T-1', title: 'x', role: 'Coder' }, 'user')
-  await wait()
-  assert.equal(calls[0].command, 'grok agent stdio')
-  assert.equal(calls[0].write, true)
-  assert.equal(store.state.tasks['T-1'].summary, 'via grok')
-  assert.equal(store.state.staff['S-1'].cliSessions['T-1'], 'acp:acp-1')
 })
 
 test('escalation: after 2 send-backs another person in the role takes the task over', async () => {

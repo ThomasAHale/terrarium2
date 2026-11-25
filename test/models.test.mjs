@@ -101,7 +101,7 @@ test('profiles round-trip through a file; missing or corrupt file gives []', () 
   }
 });
 
-test('validateProfile covers local, api and agent entries and refuses stored secrets', async () => {
+test('validateProfile covers local and api entries and refuses stored secrets', async () => {
   const { validateProfile, kindOf } = await import('../lib/models.js');
   assert.equal(kindOf({ name: 'old' }), 'local', 'profiles saved before kinds existed are local');
   assert.equal(validateProfile({ name: 'q', engine: 'llama.cpp', settings: [] }), null);
@@ -110,8 +110,7 @@ test('validateProfile covers local, api and agent entries and refuses stored sec
   assert.match(validateProfile({ kind: 'api', name: 'ds', provider: 'deepseek', model: '' }), /model id/);
   assert.match(validateProfile({ kind: 'api', name: 'x', provider: 'openai-compatible', model: 'm' }), /base URL/);
   assert.match(validateProfile({ kind: 'api', name: 'ds', provider: 'deepseek', model: 'm', apiKey: 'sk-123' }), /do not store secrets/);
-  assert.equal(validateProfile({ kind: 'agent', name: 'cc', agent: 'claude-code' }), null);
-  assert.match(validateProfile({ kind: 'agent', name: 'g', agent: 'acp' }), /command/);
+  assert.match(validateProfile({ kind: 'agent', name: 'cc', agent: 'claude-code' }), /kind must be/, 'CLI agent entries are gone');
   assert.match(validateProfile({ kind: 'robot', name: 'r' }), /kind must be/);
 });
 

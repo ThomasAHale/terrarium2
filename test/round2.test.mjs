@@ -381,7 +381,6 @@ test('staff sessions are attached to the office workspace (dsh lists only attach
   await wait(50)
   store.append('staff.hired', { id: 'S-1', name: 'A', role: 'Coder' }, 'user')
   store.append('staff.updated', { id: 'S-1', sessionId: 'session-1' }, 'system')
-  store.append('staff.updated', { id: 'S-1', deskSessionId: 'session-2' }, 'system')
   await wait(50)
-  assert.deepEqual(attached, ['session-1', 'session-2'])
+  assert.deepEqual(attached, ['session-1'])
 })

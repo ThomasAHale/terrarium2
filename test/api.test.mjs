@@ -146,10 +146,10 @@ test("CORS allows the desktop app's dsh-app://app origin and still refuses other
 	}
 });
 
-test("PUT /api/models stores api and agent entries, refuses secrets and duplicate names; only local models start", async () => {
+test("PUT /api/models stores api and local entries, refuses secrets and duplicate names; only local models start", async () => {
 	const profiles = [
 		{ kind: "api", name: "deepseek", provider: "deepseek", model: "deepseek-v4-pro", apiKeyEnv: "DEEPSEEK_API_KEY" },
-		{ kind: "agent", name: "claude", agent: "claude-code" },
+		{ kind: "local", name: "claude", engine: "llama.cpp", settings: [] },
 	];
 	assert.equal((await write("PUT", "/api/models", { profiles })).status, 200);
 	assert.deepEqual((await call("GET", "/api/models")).json.profiles.map((p) => p.name), ["deepseek", "claude"]);

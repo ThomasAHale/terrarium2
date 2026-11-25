@@ -22,7 +22,6 @@ const { openStore } = await import('../lib/store.js')
 const { createApi } = await import('../lib/api.js')
 const { createRunner } = await import('../lib/runner.js')
 const { candidates, pickNext } = await import('../lib/dispatcher.js')
-const { runCli } = await import('../lib/agents.js')
 const git = await import('../lib/git.js')
 
 const wait = (ms = 30) => new Promise(r => setTimeout(r, ms))
@@ -499,55 +498,6 @@ test('host: a waiting branch that cannot rebase gets a note instead of a broken 
 
 // ---- 7. the Codex hook file ----
 
-function fakeSpawn(onStart) {
-  return (cmd, args, opts) => {
-    const child = new EventEmitter()
-    child.stdout = new EventEmitter(); child.stderr = new EventEmitter()
-    child.stdin = { end: () => setImmediate(() => { onStart(opts.cwd, args); child.emit('close', 0) }) }
-    child.kill = () => {}
-    return child
-  }
-}
-
-test('runCli writes the Codex hook file for the run, removes it after, and never removes the project\'s own', async (t) => {
-  const cwd = tmp(t)
-  const hookFile = join(cwd, '.codex', 'hooks.json')
-  let during = null, argv = null
-  const run = (dir, hookUrl = 'http://127.0.0.1:1/hook/x') => runCli('codex', {
-    cwd: dir, input: 'go', hookUrl, resolve: { platform: 'linux' },
-    spawn: fakeSpawn((c, args) => { during = existsSync(join(c, '.codex', 'hooks.json')) && JSON.parse(readFileSync(join(c, '.codex', 'hooks.json'), 'utf8')); argv = args }),
-    args: (_l, _m, _s, codexHooks) => ['exec', ...(codexHooks ? ['--dangerously-bypass-hook-trust'] : [])],
-  })
-  await run(cwd)
-  assert.ok(during.hooks.PreToolUse, 'the hook file existed while the CLI ran')
-  assert.ok(argv.includes('--dangerously-bypass-hook-trust'))
-  assert.ok(!existsSync(hookFile), 'removed afterwards')
-  // no hook url: nothing is written
-  during = null
-  await run(cwd, '')
-  assert.equal(during, false)
-  // the project's own hooks.json is left alone, and trust is not bypassed for it
-  mkdirSync(join(cwd, '.codex'), { recursive: true }); writeFileSync(hookFile, '{"own":true}')
-  await run(cwd)
-  assert.deepEqual(during, { own: true })
-  assert.ok(!argv.includes('--dangerously-bypass-hook-trust'))
-  assert.equal(readFileSync(hookFile, 'utf8'), '{"own":true}')
-})
-
-test('commitAll and changedFiles leave the Codex hook file out', async (t) => {
-  const { r, root } = repo(t)
-  const wt = await git.startWorktree(r, 'T-1', { root })
-  mkdirSync(join(wt.path, '.codex')); writeFileSync(join(wt.path, git.CODEX_HOOK_FILE), '{}')
-  writeFileSync(join(wt.path, 'work.txt'), 'w\n')
-  assert.deepEqual(await git.changedFiles(r, wt.path), ['work.txt'])
-  assert.equal(await git.commitAll(wt.path, 'T-1'), true)
-  assert.deepEqual(g(wt.path, 'show', '--name-only', '--format=', 'HEAD').split('\n'), ['work.txt'])
-  assert.ok(existsSync(join(wt.path, git.CODEX_HOOK_FILE)), 'the file itself is untouched')
-  // only the hook file left: nothing worth a commit... but status is dirty, so commitAll commits nothing and stays quiet
-  writeFileSync(join(wt.path, 'more.txt'), 'm\n')
-  await git.commitAll(wt.path, 'again')
-  assert.ok(!g(wt.path, 'ls-files').split('\n').includes(git.CODEX_HOOK_FILE))
-})
 
 // ---- 8. token meter and overdue sorting ----
 

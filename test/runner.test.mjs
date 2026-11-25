@@ -115,7 +115,7 @@ test('open() starts a chat for a staff member without giving them work', async (
   assert.equal(controller.of('create').length, 1)
 })
 
-test('Models entries become dsh providers; agents and stopped local engines do not', () => {
+test('Models entries become dsh providers; stopped local engines do not', () => {
   assert.deepEqual(parseRoute('openrouter/anthropic/claude-opus-5.5'), { provider: 'openrouter', model: 'anthropic/claude-opus-5.5' })
   assert.equal(parseRoute('nope'), null)
   const api = { kind: 'api', name: 'My DeepSeek', provider: 'deepseek', model: 'deepseek-v4-pro', apiKeyEnv: 'DEEPSEEK_API_KEY' }
@@ -127,7 +127,6 @@ test('Models entries become dsh providers; agents and stopped local engines do n
   const local = { name: 'qwen', engine: 'llama.cpp', context: 8192 }
   assert.equal(providerConfig(local), null, 'a local model only runs while its engine is up')
   assert.equal(providerConfig(local, 8080).baseURL, 'http://127.0.0.1:8080/v1')
-  assert.equal(providerConfig({ kind: 'agent', name: 'cc', agent: 'claude-code' }), null)
   const { ops, ids } = providerOps([api, local], ['tr-old', 'tr-my-deepseek'], { qwen: 8080 })
   assert.deepEqual(ids, ['tr-my-deepseek', 'tr-qwen'])
   assert.deepEqual(ops.map(o => [o.op, o.path.join('.')]), [['set', 'providers.tr-my-deepseek'], ['set', 'providers.tr-qwen'], ['unset', 'providers.tr-old']])

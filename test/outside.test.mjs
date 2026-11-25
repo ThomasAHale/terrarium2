@@ -143,10 +143,3 @@ test('the local API token is only sent to this machine, never to a remote office
   assert.equal(seen[1][1], 'Bearer remote-tok')
 })
 
-test('full access: Claude Code bypasses permissions and Codex runs danger-full-access; off falls back to role modes', async () => {
-  const { cliArgs } = await import('../lib/agents.js')
-  assert.ok(cliArgs('claude-code', { write: true, full: true }).join(' ').includes('--permission-mode bypassPermissions'))
-  assert.ok(cliArgs('claude-code', { write: true }).join(' ').includes('--permission-mode acceptEdits'))
-  assert.ok(cliArgs('codex', { write: true, full: true }).join(' ').includes('-s danger-full-access'))
-  assert.ok(cliArgs('codex', { write: false }).join(' ').includes('-s read-only'))
-})

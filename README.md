@@ -6,7 +6,7 @@ A multi-agent office for [DeepSeek Harness](https://github.com/deepseek-ai) (dsh
 - Roles, hand-offs and send-backs (a failed test returns to the same builder)
 - One git worktree per code task, a merge queue that runs your check command
 - Budgets (minutes per task, dollars per day), an Inbox for questions, sign-offs and budget requests
-- Local models, API models, and Claude Code / Codex as staff
+- Local models and API models as staff
 - A CLI, a phone app and an MCP server for your own agents
 
 ## Install
@@ -29,15 +29,14 @@ Restart DeepSeek Harness. Terrarium appears in the left sidebar. Needs Node 24 (
 
 ## Models
 
-Open the **Models** page and add entries of three kinds:
+Open the **Models** page and add entries of two kinds:
 
 | Kind | What it is |
 |---|---|
 | Local | llama.cpp, vLLM, Ollama, strata or a custom server Terrarium starts, health-checks and stops. It is self-tested for tool calling when it starts; models without tool calling work text-in, JSON-out. Engines start on their own when staff on them have work (Office settings can turn that off) |
 | API | OpenAI, Anthropic, Gemini or any OpenAI-compatible endpoint |
-| Agent | Claude Code, Codex, or any ACP agent (e.g. `grok agent stdio`) |
 
-API keys are never written to Terrarium files. Enter a key in the UI and it is saved as a **Windows user environment variable** (the entry stores only the variable name, for example `OPENAI_API_KEY`). Staff pick a model from a dropdown; agent entries show up as "Agents (CLI)". Claude Code and Codex staff run one headless turn per task in the task's worktree.
+API keys are never written to Terrarium files. Enter a key in the UI and it is saved as a **Windows user environment variable** (the entry stores only the variable name, for example `OPENAI_API_KEY`). Staff pick a model from a dropdown.
 
 ## Command line
 
@@ -74,10 +73,6 @@ That token carries the staff tools only. Tools that create tasks or manage peopl
 
 For heartbeats, live activity and the scope guard in a session you started yourself, install a hook config from `hooks/` (Claude Code, Codex, Oh My Pi); see `hooks/README.md`.
 
-## Claude Code and Codex as models
-
-Terrarium registers two extra providers with DeepSeek Harness, **Claude Code** and **Codex**, so their models (your Claude and ChatGPT plans) appear in DeepSeek Harness's normal model picker and can run chats, the Advisor or any staff member. Each request runs the CLI once with its own tools turned off; DeepSeek Harness's tools (including Terrarium's) are called through a text protocol. The endpoint is served by the Terrarium host on loopback with a per-run key. Requests count against your Claude Code / Codex plan limits, and each turn starts a CLI process, so expect a few seconds per reply.
-
 ## Image to 3D (TRELLIS.2)
 
 Staff have a `terrarium_image_to_3d` tool: one image (a file in the task folder, or a URL) becomes a textured `.glb` saved in the task folder (default `assets/3d/<name>.glb`). It runs Microsoft's [TRELLIS.2](https://github.com/microsoft/TRELLIS.2) on its public Hugging Face Space, so the image is sent to Hugging Face and nothing is installed locally. Anonymous use gets only a few minutes of GPU a day; for real use, create a free access token at huggingface.co/settings/tokens and save it as `HF_TOKEN` (Models page → any API entry's key field takes the variable name, or set it as a Windows user environment variable), then restart DeepSeek Harness.
@@ -95,7 +90,6 @@ Staff have a `terrarium_image_to_3d` tool: one image (a file in the task folder,
 - Staff work in `workspace-write` inside the task's worktree. Tester, Researcher and Reviewer are read-only.
 - dsh warns its sandbox is **not isolation**, and on Windows enforcement is only partial. For unattended runs use a VM or container. `danger-full-access` is an explicit per-office opt-in only.
 - Anything that spends money, publishes, or touches credentials and accounts must go to `needs user` (the Inbox). Agents cannot approve their own sign-offs.
-- Claude Code and Codex staff have their own permission modes (dsh defaults: Codex `never`, Claude Code `dontAsk`), set per role and shown on the staff card. Their file writes are checked against the task's scope.
 - The API binds to localhost, rejects foreign `Host` headers and requires `x-terrarium: 1` on writes. Boss tools need the boss token; the staff token acts only as people who joined through it and never as a manager; run tokens are revoked when their run ends.
 - Budgets: per task in minutes, dollars or tokens (80% warning, 100% asks you and the Advisor), and a daily dollar cap that stops new work when reached.
 - dsh is pre-1.0 and breaks between versions. Terrarium pins the dsh packages it was tested with (`package.json` peer dependencies) and keeps every dsh call in `lib/dsh-compat.js`; read dsh's upgrade guide before updating.
